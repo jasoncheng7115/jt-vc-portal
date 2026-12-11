@@ -141,6 +141,18 @@ class Settings {
     self::save($d);
   }
 
+  /** 建立會議室時「兩人以上自動開始錄影」是否預設勾選（v1.26.0；未設定＝勾選）。 */
+  public static function getAutoRecordDefault(): bool {
+    $v = self::load()['auto_record_default'] ?? true;
+    return (bool)$v;
+  }
+
+  public static function setAutoRecordDefault(bool $on): void {
+    $d = self::loadForUpdate();
+    $d['auto_record_default'] = $on;
+    self::save($d);
+  }
+
   // === Jibri 錄影調閱服務（自建 Jibri 主機上的 jibri-recordings-api）===
   /** 服務連線設定：URL（已去尾斜線）與 Bearer token。 */
   public static function getJibri(): array {
@@ -500,7 +512,7 @@ class Settings {
   const EXPORTABLE_KEYS = [
     'theme', 'webhook_secret', 'plan_mau_limit', 'billing_start_day',
     'meeting_retention_days', 'audit_retention_days', 'guest_poll_seconds', 'meeting_lang',
-    'recorder_name', 'jibri_url', 'jibri_token', 'login_path',
+    'recorder_name', 'auto_record_default', 'jibri_url', 'jibri_token', 'login_path',
     'meeting_custom', 'smtp', 'logship', 'site', 'jaas', 'oidc', 'transcribe',
   ];
   /** 結構鍵：值必須是物件 / 陣列，否則略過（避免匯入錯型把設定弄壞）。 */

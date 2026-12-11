@@ -147,4 +147,35 @@ test('T89 自動錄影旗標：建立時存、進入會議不清掉、舊資料�
   ok(Rooms::get('r89b')['auto_record'] === false, '沒指定時預設關閉');
 });
 
+test('T94 建立會議室時預設勾選自動錄影：未設定＝勾選，可關閉', function () {
+  require_once '/app/lib/settings.php';
+  ok(Settings::getAutoRecordDefault() === true, '未設定時預設勾選');
+  Settings::setAutoRecordDefault(false);
+  ok(Settings::getAutoRecordDefault() === false, '關閉後為 false');
+  Settings::setAutoRecordDefault(true);
+  ok(Settings::getAutoRecordDefault() === true, '再開啟為 true');
+  ok(in_array('auto_record_default', Settings::EXPORTABLE_KEYS, true), '列入設定匯出 / 匯入白名單');
+});
+
+test('T95 預估還能錄多少小時', function () {
+  require_once '/app/lib/recordings.php';
+  $G = 1024 ** 3;
+  $disk = ['total' => 100 * $G, 'used' => 40 * $G, 'free' => 60 * $G];
+  $off = ['cap_enabled' => false];
+  $none = Recordings::estimateHours($disk, $off, []);
+  ok($none['basis'] === 'default' && $none['rate_mb'] === 160, '沒有完成的錄影 → 用預設每小時 160 MB');
+  ok($none['until'] === 'disk' && abs($none['hours'] - round(59 * $G / 160e6, 1)) < 0.01, '沒有容量政策 → 磁碟剩餘扣 1 GB 安全餘量');
+  $recs = [['status' => 'ok', 'size' => 100e6, 'duration' => 1800], ['status' => 'ok', 'size' => 100e6, 'duration' => 1800],
+           ['status' => 'recording', 'size' => 5e9, 'duration' => 60], ['status' => 'ok', 'size' => 1e6, 'duration' => 30]];
+  $m = Recordings::estimateHours($disk, $off, $recs);
+  ok($m['basis'] === 'measured' && $m['rate_mb'] === 200, '用已完成且 ≥ 1 分鐘的錄影算速率（錄製中與太短的不算）');
+  $pf = Recordings::estimateHours($disk, ['cap_enabled' => true, 'cap_mode' => 'min_free_gb', 'cap_value_gb' => 16], $recs);
+  ok($pf['until'] === 'policy' && abs($pf['hours'] - round(44 * $G / 200e6, 1)) < 0.01, '保留可用空間政策 → 剩餘 − 保留量');
+  $mu = Recordings::estimateHours($disk, ['cap_enabled' => true, 'cap_mode' => 'max_used_gb', 'cap_value_gb' => 10], $recs);
+  ok(abs($mu['hours'] - round((10 * $G - 5.201e9) / 200e6, 1)) < 0.01, '錄影總量上限政策 → 上限 − 錄影已用量');
+  $full = Recordings::estimateHours(['total' => 100 * $G, 'free' => 5 * $G], ['cap_enabled' => true, 'cap_mode' => 'min_free_gb', 'cap_value_gb' => 16], $recs);
+  ok($full['hours'] === 0.0, '已低於保留量 → 0 小時（不會是負數）');
+  ok(Recordings::estimateHours([], $off, $recs) === null, '沒有磁碟資訊 → null');
+});
+
 summary();

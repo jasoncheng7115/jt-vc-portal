@@ -233,4 +233,10 @@ return [
   '邀請信寄給 {to} 失敗（會議室「{room}」）：{reason}' => 'Invitation to {to} failed (room "{room}"): {reason}',
   '邀請信：成功 {ok} 封、失敗 {fail} 封。原因：{reason}（詳細內容見稽核記錄「邀請郵件寄送失敗」）' => 'Invitations: {ok} sent, {fail} failed. Reason: {reason} (details in the audit log under "Invitation email failed").',
   '邀請郵件寄送失敗' => 'Invitation email failed',
+  '錄影空間' => 'Recording space',
+  '約可再錄 {h} 小時' => 'About {h} hours left',
+  '只剩約 {h} 小時，空間用完就無法錄影' => 'Only about {h} hours left; recording stops when the space runs out',
+  '以每小時約 {mb} MB 估算，指一場錄影；同時錄 N 場約為 1/N。達到保留政策的容量上限後，系統會自動刪除最舊的錄影，所以仍可繼續錄。' => 'Estimated at about {mb} MB per hour for one recording; with N recordings at once it is about 1/N. When the space limit in the retention policy is reached, the oldest recordings are deleted automatically, so recording can continue.',
+  '以每小時約 {mb} MB 估算，指一場錄影；同時錄 N 場約為 1/N。沒有設定容量保留政策，空間用完後就無法再錄影。' => 'Estimated at about {mb} MB per hour for one recording; with N recordings at once it is about 1/N. No space-based retention policy is set, so recording stops once the space runs out.',
+  '已完成的錄影還不夠多，先用預設值估算。' => 'There are not enough finished recordings yet, so a default value is used.',
 ];

@@ -401,8 +401,19 @@ curl -s -o /dev/null -b $A -c $A --data-urlencode "_csrf=$T" -d 'room=itest-ar0&
 chk "T89 沒有 Jibri 時硬送 auto_record=1 也不會存成開啟" "$(roomv itest-ar0 auto_record)" false
 docker exec -u www-data $NAME php -r 'require "/var/www/html/config.php"; require_once "/var/www/html/lib/settings.php"; Settings::setJibri("http://127.0.0.1:9", "itest-token");'
 D=$(curl -s -b $A $B/dashboard)
-has "T89 有 Jibri → 建立表單出現自動錄影選項" "$D" 'name="auto_record" id="autoRecChk" value="1">'
-hasnt "T89 自動錄影預設不勾" "$D" 'id="autoRecChk" value="1" checked'
+has "T89 有 Jibri → 建立表單出現自動錄影選項" "$D" 'name="auto_record" id="autoRecChk" value="1"'
+echo "== T94 建立會議室時預設勾選自動錄影（系統設定可關）"
+has "T94 預設勾選" "$D" 'id="autoRecChk" value="1" checked'
+has "T94 系統設定有「預設勾選自動錄影」且已勾" "$(curl -s -b $A $B/settings)" 'id="autoRecDefault" value="1" checked'
+T=$(csrf $A /settings); curl -s -o /dev/null -b $A -c $A --data-urlencode "_csrf=$T" -d section=autorec $B/save-settings
+hasnt "T94 關閉後建立表單不勾" "$(curl -s -b $A $B/dashboard)" 'id="autoRecChk" value="1" checked'
+hasnt "T94 關閉後系統設定也顯示未勾" "$(curl -s -b $A $B/settings)" 'id="autoRecDefault" value="1" checked'
+has "T94 稽核記錄「預設不勾自動錄影」" "$(docker exec $NAME tail -n 5 /var/jaas-data/audit-log.jsonl)" '預設不勾自動錄影'
+T=$(csrf $A /settings); curl -s -o /dev/null -b $A -c $A --data-urlencode "_csrf=$T" -d "section=autorec&auto_record_default=1" $B/save-settings
+has "T94 重新開啟後又預設勾選" "$(curl -s -b $A $B/dashboard)" 'id="autoRecChk" value="1" checked'
+T=$(csrf $A /settings); curl -s -o /dev/null -b $A -c $A --data-urlencode "_csrf=$T" -d 'section=recording&recorder_name=' $B/save-settings
+has "T94 只改錄製者名稱不會動到預設勾選" "$(curl -s -b $A $B/dashboard)" 'id="autoRecChk" value="1" checked'
+has "T95 儀表板系統狀態有「錄影空間」" "$D" 'id="shRecCap"'
 T=$(csrf $A /dashboard)
 curl -s -o /dev/null -b $A -c $A --data-urlencode "_csrf=$T" -d 'room=itest-ar&mode=create&auto_record=1' $B/start
 chk "T89 勾選後存成開啟" "$(roomv itest-ar auto_record)" true

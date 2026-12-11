@@ -42,6 +42,12 @@ if ($section === 'recording') {
   $back('set_msg', t('錄製設定已更新。'));
 }
 
+if ($section === 'autorec') {
+  Settings::setAutoRecordDefault(!empty($_POST['auto_record_default']));
+  Audit::log('settings_update', Settings::getAutoRecordDefault() ? tk('錄製設定：建立會議室時預設勾選自動錄影') : tk('錄製設定：建立會議室時預設不勾自動錄影'));
+  $back('set_msg', t('錄製設定已更新。'));
+}
+
 if ($section === 'jibri') {
   $jurl = trim($_POST['jibri_url'] ?? '');
   Settings::setJibri($jurl, $_POST['jibri_token'] ?? '');

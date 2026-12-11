@@ -11,5 +11,5 @@ Auth::requireAdmin();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 $h = Health::all(($_GET['force'] ?? '') === '1');
-$pick = fn(array $x) => array_intersect_key($x, array_flip(['level', 'msg', 'recorders', 'healthy', 'busy', 'free_pct']));
+$pick = fn(array $x) => array_intersect_key($x, array_flip(['level', 'msg', 'recorders', 'healthy', 'busy', 'free_pct', 'capacity']));
 echo json_encode(['jitsi' => $pick($h['jitsi']), 'jibri' => $pick($h['jibri']), 'checked_at' => $h['checked_at']], JSON_UNESCAPED_UNICODE);

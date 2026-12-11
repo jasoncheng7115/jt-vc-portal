@@ -421,6 +421,14 @@ render_topbar($me, $ip);
     </form>
     <p class="help" style="margin:10px 0 0;"><?= th('此名稱實際是「未具名與會者」的預設顯示名稱；本系統的主持人與來賓一律具名，因此只有錄製者會套用到。留空則用「會議錄影」。') ?></p>
 
+    <form method="POST" action="/save-settings" style="margin-top:16px;">
+      <?= Auth::csrfField() ?>
+      <input type="hidden" name="section" value="autorec">
+      <label style="font-weight:400;"><input type="checkbox" name="auto_record_default" id="autoRecDefault" value="1"<?= Settings::getAutoRecordDefault() ? ' checked' : '' ?>> <?= th('建立會議室時預設勾選「兩人以上自動開始錄影」') ?></label>
+      <p class="help" style="margin:4px 0 10px;"><?= th('避免主持人忘記按錄影。主持人建立會議室時仍可取消勾選；只影響之後新建的會議室，已建立的不變。需要設定 Jibri 錄影服務才會出現這個選項。') ?></p>
+      <button class="btn btn-primary"><?= icon('check',14) ?><?= th('儲存') ?></button>
+    </form>
+
     <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;">
 
     <h2 style="font-size:15px;margin:0 0 4px;"><?= th('Jibri 錄影服務') ?></h2>

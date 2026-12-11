@@ -116,11 +116,13 @@ CodeQL 掃描本 repo 的 Python（`jibri-recordings-api/`）、JavaScript（`te
 - [ ] SMTP 測試信成功；失敗訊息正確顯示。
 - [ ] T87 已建立的會議室補寄邀請：近期會議室清單的「邀請」按鈕（只有擁有者 / 管理員、SMTP 已啟用、會議未結束時顯示）→ 對話框帶入會議室名稱與時段、列出已邀請的人 → 填多個 email（逗號 / 空白 / 換行）→ 每人收到含邀請連結與 `.ics`（METHOD:REQUEST）的信，名單不重複；格式不對或超過 50 位整批不寄；非擁有者、無 CSRF、已結束的會議、SMTP 未啟用都會擋下；刪除會議室時這些受邀者也會收到取消通知（`tests/run-integration.sh`、`tests/unit/test_rooms.php`、`tests/e2e/meeting.cjs`）。
 - [ ] T88 會議主題：建立表單可填主題（可中文、最多 100 字，控制字元與多餘空白會整理掉）；近期清單、建立結果、來賓等候頁、主持人會議頁分頁標題與 Jitsi 會議標題顯示主題（HTML 跳脫、不會跳出 script）；邀請信主旨 / 內文、行事曆 SUMMARY、取消通知用主題，沒填用會議室名稱；邀請對話框可補填 / 修改主題並寫回；預設範本改 `{title}`，舊版預設也視為未自訂，自訂範本照舊（`tests/run-integration.sh`、`tests/unit/test_rooms.php`、`tests/unit/test_i18n.php`、`tests/e2e/meeting.cjs`）。
-- [ ] T89 兩人以上自動開始錄影：沒有自建 Jibri 時不顯示、硬送也不會存；有 Jibri 時預設不勾、勾選後存成開啟且清單顯示「自動錄影」；只有勾選的會議室在主持人會議頁帶自動錄影邏輯，來賓頁沒有（`tests/run-integration.sh`、`tests/unit/test_rooms.php`）。正式機（維護者）：`tests/prod-auto-record.sh`——主持人獨自不錄、第二人進來 40 秒內自動錄影、主持人停止後再有人進來不會再自動開始、只產生一段完成的錄影，結束後刪除測試錄影與會議室。
+- [ ] T89 兩人以上自動開始錄影：沒有自建 Jibri 時不顯示、硬送也不會存；有 Jibri 時依系統設定預設勾選與否（T94）、勾選後存成開啟且清單顯示「自動錄影」；只有勾選的會議室在主持人會議頁帶自動錄影邏輯，來賓頁沒有（`tests/run-integration.sh`、`tests/unit/test_rooms.php`）。正式機（維護者）：`tests/prod-auto-record.sh`——主持人獨自不錄、第二人進來 40 秒內自動錄影、主持人停止後再有人進來不會再自動開始、只產生一段完成的錄影，結束後刪除測試錄影與會議室。
 - [ ] T90 建立會議室的稽核記錄：有排程 / 大廳模式 / 自動錄影時，說明不會出現「Array」，附註存代碼、依看的人語言顯示；舊版壞掉的記錄顯示成「會議室（舊版記錄未存名稱）」（`tests/unit/test_ical_audit.php`、`tests/run-integration.sh`）。
 - [ ] T91 寄信失敗看得到原因：收件伺服器 550 拒收 / 連不上 SMTP 主機時，邀請按鈕、建立會議室、刪除會議室（取消通知）的畫面都說明原因；稽核記錄「邀請郵件寄送失敗」記下收件者、代碼與原始回應，依看的人語言顯示白話原因；「寄送邀請郵件」只列成功的人；容器 log 有 `invite mail failed` 一行；原始回應去掉換行、不含密碼（`tests/run-integration.sh`、`tests/unit/test_ical_audit.php`）。
 - [ ] T92 `JTVC_TRUSTED_PROXIES` 未設定時，系統設定頁顯示警告並給建議值（有轉送標頭 → 反代位址、沒有 → 127.0.0.1；建議值不拿用戶端送來的 IP）；已設定時不顯示（`tests/unit/test_security.php`、`tests/run-integration.sh`）。
 - [ ] T93 每一版都有 CycloneDX 1.5 格式 SBOM：程式 SBOM（`tools/make-sbom.py`）列出所有內附與 CDN 第三方元件及授權，版本＝`APP_VERSION`，CDN 雜湊＝頁面 SRI，Jitsi IFrame API 雜湊＝`Jaas::EXTERNAL_API_SRI`；映像 SBOM（syft，以 digest 釘版）有映像實際的 PHP 版本、Apache 與 Debian，且不含逐檔清單；兩份都不含機密或內網位址（`tests/test-sbom.sh`）。
+- [ ] T94 自動錄影預設勾選：有 Jibri 時，建立會議室表單預設勾選「兩人以上自動開始錄影」，除非系統設定 → 錄製設定關掉；開關會記稽核、只影響表單預設，沒勾就建立的會議室仍是關閉（`tests/unit/test_rooms.php`、`tests/run-integration.sh`）。
+- [ ] T95 錄影空間預估：管理員儀表板系統狀態顯示「約可再錄 N 小時」，依剩餘空間、保留政策的容量上限，與已完成錄影實測的每小時 MB 計算（錄影不足 10 分鐘時用每小時 160 MB）；滑鼠提示說明估算依據；沒有容量政策且少於 5 小時時變成警告（`tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`）。
 
 ### 3.4 來賓
 - [ ] 邀請連結 `/room/<名稱>` 與舊式 `/invite?room=` 皆可用。
@@ -474,6 +476,8 @@ CodeQL 掃描本 repo 的 Python（`jibri-recordings-api/`）、JavaScript（`te
 | 寄信失敗原因 T91 | `tests/run-integration.sh`（`tests/stub/smtp-sink.php` 模擬 550 拒收）、`tests/unit/test_ical_audit.php` |
 | 未設定可信任反代的警告 T92 | `tests/unit/test_security.php`、`tests/run-integration.sh` |
 | 發版 SBOM（程式與映像）T93 | `tests/test-sbom.sh`、`tools/ci-build-release.sh`（建立 Release 前檢查兩份檔案） |
+| 自動錄影預設勾選 T94 | `tests/unit/test_rooms.php`、`tests/run-integration.sh` |
+| 錄影空間預估 T95 | `tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`（`tests/e2e/transcribe.cjs`） |
 | 已建立的會議室補寄邀請 T87 | `tests/run-integration.sh`（測試用 SMTP 收信器 `tests/stub/smtp-sink.php`）、`tests/unit/test_rooms.php`、`tests/e2e/meeting.cjs` |
 | PHP 安全設定 T86 | `tests/run-integration.sh` |
 | 錄影開始 / 停止 / 兩間同時 T70 | `tests/prod-entry-gates.sh`、`tests/prod-meeting-sim.sh`（維護者，正式環境） |

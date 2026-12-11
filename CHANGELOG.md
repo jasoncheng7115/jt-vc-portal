@@ -2,6 +2,12 @@
 
 > 繁體中文: [CHANGELOG_zh-TW.md](CHANGELOG_zh-TW.md) · 日本語: [CHANGELOG_ja.md](CHANGELOG_ja.md)
 
+## v1.26.0 — Auto-record by default; recording space estimate on the dashboard
+
+- With a self-hosted Jibri, "Start recording automatically when 2 or more people are present" is now ticked by default when creating a room, so a meeting is not lost because the host forgot to press record. Hosts can still untick it per room; admins can change the default in System settings → Recording settings (audited). Existing rooms are not changed.
+- The admin dashboard system status now shows "Recording space: about N more hours of recording". The estimate uses the free space on the recording host, the space limit in the retention policy, and the measured size per hour of finished recordings (160 MB per hour until there are enough recordings); hover for the basis. With a space-based retention policy, the oldest recordings are deleted automatically when the limit is reached; without one, the item turns into a warning below 5 hours.
+- Tests T94, T95.
+
 ## v1.25.4 — PHP security update (8.4.28)
 
 - The Docker image now uses **PHP 8.4.28** (released 2026-11-19). This PHP release fixes many security issues, several of which can lead to remote code execution, including CVE-2026-129496, CVE-2026-126714, CVE-2026-129501, CVE-2026-128090, CVE-2026-15353, CVE-2026-129506, CVE-2026-128064, CVE-2026-127960 and the CVE-2026-115560 issue that previously had no fix. Our review of the default v1.25.3 image found no evidence that the prerequisites for remote code execution in CVE-2026-129496, CVE-2026-126714 or CVE-2026-115560 were met; please still upgrade to v1.25.4 as soon as possible for the upstream security fixes.

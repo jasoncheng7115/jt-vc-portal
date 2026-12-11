@@ -53,7 +53,7 @@ $form_starts_at = (string)($form_values['starts_at'] ?? '');
 $form_ends_at   = (string)($form_values['ends_at']   ?? '');
 $form_attendees = (string)($form_values['attendees'] ?? '');
 $form_lobby     = !empty($form_values) ? !empty($form_values['lobby']) : true;
-$form_autorec   = !empty($form_values['auto_record']);   // 自動錄影預設不勾（v1.25.0）  // 新表單預設啟用大廳模式
+$form_autorec   = !empty($form_values) ? !empty($form_values['auto_record']) : Settings::getAutoRecordDefault();   // 預設依系統設定（v1.26.0 起預設勾選）
 $tx_can         = Settings::transcribeReady() && Transcripts::canUse($me);
 $form_tx        = !empty($form_values) ? !empty($form_values['transcribe']) : true;  // 可用逐字稿的帳號預設勾選（v1.16.3）；主要語言仍須自己選
 $schedule_open  = ($form_starts_at !== '' || $form_ends_at !== '' || $form_attendees !== '');
@@ -112,7 +112,8 @@ render_topbar($me, $ip);
   <div class="sys-health" id="sysHealth" aria-live="polite">
     <span class="sh-title"><?= icon('info', 14) ?><?= th('系統狀態') ?></span>
     <span class="sh-item" data-k="jitsi"><span class="sh-dot"></span><b>Jitsi Meet</b><span class="sh-msg"><?= th('檢查中…') ?></span></span>
-    <?php if (Settings::hasJibri()): ?><span class="sh-item" data-k="jibri"><span class="sh-dot"></span><b><?= th('Jibri 錄影') ?></b><span class="sh-msg"><?= th('檢查中…') ?></span></span><?php endif; ?>
+    <?php if (Settings::hasJibri()): ?><span class="sh-item" data-k="jibri"><span class="sh-dot"></span><b><?= th('Jibri 錄影') ?></b><span class="sh-msg"><?= th('檢查中…') ?></span></span>
+    <span class="sh-item" data-k="reccap" id="shRecCap"><span class="sh-dot"></span><b><?= th('錄影空間') ?></b><span class="sh-msg"><?= th('檢查中…') ?></span></span><?php endif; ?>
     <button type="button" class="btn btn-ghost btn-sm sh-refresh" id="shRefresh" title="<?= th('重新檢查') ?>"><?= icon('refresh', 14) ?></button>
   </div>
   <?php endif; ?>
@@ -515,7 +516,11 @@ document.addEventListener('click', async (e) => {
 (function(){
   const box = document.getElementById('sysHealth');
   if (!box) return;
-  const T = <?= json_encode(['recorders' => t('{n} 台錄製器'), 'busy' => t('{n} 台錄影中'), 'fail' => t('無法取得狀態'), 'checking' => t('檢查中…')], JSON_UNESCAPED_UNICODE) ?>;
+  const T = <?= json_encode(['recorders' => t('{n} 台錄製器'), 'busy' => t('{n} 台錄影中'), 'fail' => t('無法取得狀態'), 'checking' => t('檢查中…'),
+    'cap' => t('約可再錄 {h} 小時'), 'capLow' => t('只剩約 {h} 小時，空間用完就無法錄影'),
+    'tipPolicy' => t('以每小時約 {mb} MB 估算，指一場錄影；同時錄 N 場約為 1/N。達到保留政策的容量上限後，系統會自動刪除最舊的錄影，所以仍可繼續錄。'),
+    'tipDisk' => t('以每小時約 {mb} MB 估算，指一場錄影；同時錄 N 場約為 1/N。沒有設定容量保留政策，空間用完後就無法再錄影。'),
+    'tipDefault' => t('已完成的錄影還不夠多，先用預設值估算。')], JSON_UNESCAPED_UNICODE) ?>;
   const fmt = (s, n) => s.replace('{n}', n);
   function paint(k, v) {
     const it = box.querySelector('.sh-item[data-k="' + k + '"]'); if (!it || !v) return;
@@ -523,6 +528,16 @@ document.addEventListener('click', async (e) => {
     let msg = v.msg || '';
     if (k === 'jibri' && v.level === 'ok') { msg = fmt(T.recorders, v.healthy ?? v.recorders); if (v.busy) msg += ' · ' + fmt(T.busy, v.busy); }
     it.querySelector('.sh-msg').textContent = msg;
+    if (k === 'jibri') paintCap(v.capacity);
+  }
+  function paintCap(c) {
+    const it = document.getElementById('shRecCap'); if (!it) return;
+    if (!c) { it.className = 'sh-item sh-error'; it.querySelector('.sh-msg').textContent = T.fail; it.removeAttribute('title'); return; }
+    const h = c.hours >= 10 ? Math.round(c.hours).toLocaleString() : String(c.hours);
+    const low = c.until === 'disk' && c.hours < 5;
+    it.className = 'sh-item sh-' + (low ? 'warn' : 'ok');
+    it.querySelector('.sh-msg').textContent = (low ? T.capLow : T.cap).replace('{h}', h);
+    it.title = (c.until === 'policy' ? T.tipPolicy : T.tipDisk).replace('{mb}', c.rate_mb) + (c.basis === 'default' ? ' ' + T.tipDefault : '');
   }
   async function load(force) {
     box.querySelectorAll('.sh-item').forEach(it => { it.className = 'sh-item'; it.querySelector('.sh-msg').textContent = T.checking; });

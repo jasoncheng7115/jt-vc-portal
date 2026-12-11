@@ -95,6 +95,37 @@ class Recordings {
     return array_map(fn($v) => max(0.0, min(1.0, (float)$v)), array_values($p));
   }
 
+  /** 每小時錄影的預設大小（位元組）：正式機實測 1080p 版面約 160 MB / 小時；已完成的錄影不足 10 分鐘時用它估算。 */
+  const DEFAULT_BYTES_PER_HOUR = 160000000;
+
+  /**
+   * 預估還能錄多少小時（單一場；同時錄 N 場時約為 1 / N）。v1.26.0
+   * $disk = stats() 的 disk（total / used / free，位元組）、$conf = 保留政策設定、$recs = listRecordings()。
+   * 速率用已完成錄影的「總大小 ÷ 總長度」；容量上限依保留政策：
+   *   cap 停用 → 磁碟剩餘空間（扣 1 GB 安全餘量）；min_free_gb → 剩餘空間 − 保留量；max_used_gb → 上限 − 錄影已用量。
+   * 有容量政策時，到達上限後服務會自動刪最舊的錄影，所以 until='policy'；沒有政策則是磁碟會滿（until='disk'）。
+   */
+  public static function estimateHours(array $disk, array $conf, array $recs): ?array {
+    if (empty($disk['total'])) return null;
+    $bytes = 0; $secs = 0; $recBytes = 0;
+    foreach ($recs as $r) {
+      $recBytes += (int)($r['size'] ?? 0);
+      if (($r['status'] ?? '') === 'ok' && (float)($r['duration'] ?? 0) >= 60) { $bytes += (int)$r['size']; $secs += (float)$r['duration']; }
+    }
+    $measured = $secs >= 600;
+    $rate = $measured ? $bytes / $secs * 3600 : self::DEFAULT_BYTES_PER_HOUR;
+    if ($rate <= 0) $rate = self::DEFAULT_BYTES_PER_HOUR;
+    $gb = 1024 ** 3;
+    $free = (float)($disk['free'] ?? 0);
+    $cap = !empty($conf['cap_enabled']);
+    $val = (float)($conf['cap_value_gb'] ?? 0) * $gb;
+    if ($cap && ($conf['cap_mode'] ?? '') === 'max_used_gb') $room = min($val - $recBytes, $free - $gb);
+    elseif ($cap) $room = $free - $val;
+    else $room = $free - $gb;
+    return ['hours' => round(max(0.0, $room) / $rate, 1), 'rate_mb' => (int)round($rate / 1e6),
+            'basis' => $measured ? 'measured' : 'default', 'until' => $cap ? 'policy' : 'disk'];
+  }
+
   public static function listRecordings(): array {
     $r = self::req('GET', '/api/recordings');
     return $r['ok'] ? (array)($r['data']['recordings'] ?? []) : [];

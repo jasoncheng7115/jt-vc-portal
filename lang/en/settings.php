@@ -325,4 +325,8 @@ return [
   '偵測到請求經過反向代理（這次連線來自 {ip}）。請把反向代理的位址設進去，例如：' => 'Requests appear to come through a reverse proxy (this connection came from {ip}). Set the reverse proxy\'s address, for example:',
   '尚未設定可信任的反向代理（環境變數 JTVC_TRUSTED_PROXIES）。目前會直接採信請求帶來的來源 IP 標頭，登入失敗鎖定可能被繞過，稽核記錄的來源 IP 也可能不正確。' => 'No trusted reverse proxy is configured (environment variable JTVC_TRUSTED_PROXIES). Client IP headers sent with requests are currently trusted as-is, so the login lockout may be bypassed and the audit log may record incorrect client IPs.',
   '沒有偵測到反向代理。若沒有使用反向代理，請設為 127.0.0.1（不採信任何轉送標頭）：' => 'No reverse proxy was detected. If you do not use one, set it to 127.0.0.1 (no forwarded headers are trusted):',
+  '建立會議室時預設勾選「兩人以上自動開始錄影」' => 'When creating a room, tick "Start recording automatically when 2 or more people are present" by default',
+  '避免主持人忘記按錄影。主持人建立會議室時仍可取消勾選；只影響之後新建的會議室，已建立的不變。需要設定 Jibri 錄影服務才會出現這個選項。' => 'So hosts do not forget to start recording. Hosts can still untick it when creating a room; only rooms created from now on are affected, existing rooms stay as they are. The option appears only when the Jibri recording service is configured.',
+  '錄製設定：建立會議室時預設勾選自動錄影' => 'Recording settings: auto-record ticked by default when creating rooms',
+  '錄製設定：建立會議室時預設不勾自動錄影' => 'Recording settings: auto-record not ticked by default when creating rooms',
 ];

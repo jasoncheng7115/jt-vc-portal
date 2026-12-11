@@ -33,6 +33,7 @@ function watch(page, bag) {
     const topic = '第四季產品規劃會議 ' + locale;   // T88：會議主題可中文
     await hp.fill('#roomTitle', topic);
     if (await hp.$('#txChk') && await hp.isChecked('#txChk')) await hp.uncheck('#txChk');   // 逐字稿預設勾選（v1.16.3）；這裡不測逐字稿
+    if (await hp.$('#autoRecChk') && await hp.isChecked('#autoRecChk')) await hp.uncheck('#autoRecChk');   // 自動錄影預設勾選（v1.26.0）；這裡不測
     await Promise.all([hp.waitForURL(/created=/), hp.click('button[name=mode][value=create]')]);
     ok('建立會議室', hp.url().includes('created=' + room));
     ok('T88 近期會議室清單顯示會議主題', (await hp.locator('li', { has: hp.locator(`[data-invite-room="${room}"]`) }).locator('.room-title').textContent()) === topic);

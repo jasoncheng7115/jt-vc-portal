@@ -80,7 +80,8 @@ final class Health {
     $detail = array_values(array_filter((array)($j['detail'] ?? []), 'is_array'));
     $disk = (array)($s['disk'] ?? []);
     $freePct = !empty($disk['total']) ? (int)floor(100 * (float)$disk['free'] / (float)$disk['total']) : null;
-    $out = ['recorders' => $n, 'free_pct' => $freePct, 'busy' => 0, 'healthy' => null];
+    $out = ['recorders' => $n, 'free_pct' => $freePct, 'busy' => 0, 'healthy' => null,
+            'capacity' => Recordings::estimateHours($disk, (array)($s['config'] ?? []), Recordings::listRecordings())];
     if ($detail) {
       $healthy = 0;
       foreach ($detail as $d) {

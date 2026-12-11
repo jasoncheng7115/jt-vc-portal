@@ -116,11 +116,13 @@ CodeQL は本リポジトリの Python（`jibri-recordings-api/`）、JavaScript
 - [ ] SMTP テストメールの送信が成功し、失敗時のメッセージも正しく表示される。
 - [ ] T87 作成済みの会議室への追加招待：最近の会議室一覧の「招待」ボタン（所有者 / 管理者のみ、SMTP が有効で会議が終了していない場合に表示）→ ダイアログに会議室名と時間帯、招待済みの人が表示される → 複数のメールアドレスを入力（カンマ / スペース / 改行）→ 各自に招待リンクと `.ics`（METHOD:REQUEST）付きのメールが届き、名簿は重複しない。形式が不正なアドレスがある場合や 50 人を超える場合は全件送信しない。所有者以外、CSRF なし、終了した会議、SMTP 無効はすべて拒否される。会議室を削除するとこれらの招待者にも取消通知が届く（`tests/run-integration.sh`、`tests/unit/test_rooms.php`、`tests/e2e/meeting.cjs`）。
 - [ ] T88 会議のテーマ：作成フォームでテーマを入力できる（日本語・中国語可、最大 100 文字。制御文字や余分な空白は整理される）。最近の会議室一覧、作成結果、ゲストの待機ページ、ホストの会議ページのタブタイトル、Jitsi の会議タイトルにテーマが表示される（HTML エスケープ済み、script から抜け出せない）。招待メールの件名 / 本文、カレンダーの SUMMARY、取消通知にテーマを使い、未入力なら会議室名を使う。招待ダイアログでテーマを追加 / 変更でき保存される。既定テンプレートは `{title}` を使い、旧既定もカスタマイズなしと判定され、カスタマイズ済みテンプレートは変わらない（`tests/run-integration.sh`、`tests/unit/test_rooms.php`、`tests/unit/test_i18n.php`、`tests/e2e/meeting.cjs`）。
-- [ ] T89 2 人以上で自動録画：セルフホストの Jibri がない場合はオプションが表示されず、強制送信しても保存されない。Jibri がある場合は既定でオフ、オンにすると保存され一覧に「自動録画」バッジが表示される。オンの会議室だけホストの会議ページに自動録画のロジックが入り、ゲストページには入らない（`tests/run-integration.sh`、`tests/unit/test_rooms.php`）。本番（メンテナー）：`tests/prod-auto-record.sh`——ホスト 1 人では録画しない、2 人目の参加から 40 秒以内に自動録画、ホストが停止した後は参加者が来ても自動再開しない、完了した録画が 1 本だけ。終了後にテスト録画と会議室を削除。
+- [ ] T89 2 人以上で自動録画：セルフホストの Jibri がない場合はオプションが表示されず、強制送信しても保存されない。Jibri がある場合はシステム設定の既定値に従い（T94）、オンにすると保存され一覧に「自動録画」バッジが表示される。オンの会議室だけホストの会議ページに自動録画のロジックが入り、ゲストページには入らない（`tests/run-integration.sh`、`tests/unit/test_rooms.php`）。本番（メンテナー）：`tests/prod-auto-record.sh`——ホスト 1 人では録画しない、2 人目の参加から 40 秒以内に自動録画、ホストが停止した後は参加者が来ても自動再開しない、完了した録画が 1 本だけ。終了後にテスト録画と会議室を削除。
 - [ ] T90 会議室作成の監査ログ：スケジュール / ロビーモード / 自動録画があっても説明に「Array」が出ない。注記はコードで保存し閲覧者の言語で表示する。旧バージョンの壊れた記録は「会議室（旧バージョンでは名前を記録していません）」と表示（`tests/unit/test_ical_audit.php`、`tests/run-integration.sh`）。
 - [ ] T91 メール送信失敗の原因が見える：受信サーバーの 550 拒否 / SMTP ホスト接続不可のとき、招待ボタン、会議室作成、会議室削除（取消通知）の画面に原因が表示される。監査ログ「招待メール送信失敗」に宛先、コード、生の応答が記録され、閲覧者の言語でわかりやすい原因を表示。「招待メール送信」は成功した宛先のみ。コンテナログに `invite mail failed` の行がある。生の応答は改行が除去されパスワードを含まない（`tests/run-integration.sh`、`tests/unit/test_ical_audit.php`）。
 - [ ] T92 `JTVC_TRUSTED_PROXIES` が未設定のとき、システム設定ページに警告と推奨値を表示する（転送ヘッダーあり → プロキシのアドレス、なし → 127.0.0.1。推奨値にクライアントが送った IP は使わない）。設定済みなら表示しない（`tests/unit/test_security.php`、`tests/run-integration.sh`）。
 - [ ] T93 各リリースに CycloneDX 1.5 形式の SBOM がある：アプリケーション SBOM（`tools/make-sbom.py`）は同梱および CDN のサードパーティ部品をすべてライセンス付きで列挙し、バージョン＝`APP_VERSION`、CDN のハッシュ＝ページの SRI、Jitsi IFrame API のハッシュ＝`Jaas::EXTERNAL_API_SRI`。イメージ SBOM（syft、digest で固定）はイメージ実際の PHP バージョン、Apache、Debian を含み、ファイルごとの一覧は含まない。どちらにも機密情報や内部アドレスを含まない（`tests/test-sbom.sh`）。
+- [ ] T94 自動録画を既定でオン：Jibri がある場合、システム設定 → 録画設定で既定をオフにしない限り、会議室作成フォームの「2 人以上になったら自動で録画を開始」は既定でオン。切り替えは監査ログに記録され、フォームの既定値だけに影響し、オフのまま作成した会議室はオフのまま（`tests/unit/test_rooms.php`、`tests/run-integration.sh`）。
+- [ ] T95 録画容量の見積もり：管理者ダッシュボードのシステム状態に「あと約 N 時間録画できます」を表示。空き容量、保持ポリシーの容量上限、完了した録画で実測した 1 時間あたりの MB から計算（録画が 10 分未満の間は 1 時間 160 MB）。ツールチップで見積もりの根拠を説明し、容量ポリシーがなく 5 時間未満のときは警告になる（`tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`）。
 
 ### 3.4 ゲスト
 - [ ] 招待リンク `/room/<name>` と旧形式の `/invite?room=` のどちらも機能する。
@@ -474,6 +476,8 @@ CodeQL は本リポジトリの Python（`jibri-recordings-api/`）、JavaScript
 | メール送信失敗の原因 T91 | `tests/run-integration.sh`（`tests/stub/smtp-sink.php` で 550 拒否を再現）、`tests/unit/test_ical_audit.php` |
 | 信頼するプロキシ未設定の警告 T92 | `tests/unit/test_security.php`、`tests/run-integration.sh` |
 | リリースの SBOM（アプリケーションとイメージ）T93 | `tests/test-sbom.sh`、`tools/ci-build-release.sh`（Release 作成前に 2 つのファイルを検査） |
+| 自動録画を既定でオン T94 | `tests/unit/test_rooms.php`、`tests/run-integration.sh` |
+| 録画容量の見積もり T95 | `tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`（`tests/e2e/transcribe.cjs`） |
 | 作成済みの会議室への追加招待 T87 | `tests/run-integration.sh`（テスト用 SMTP 受信 `tests/stub/smtp-sink.php`）、`tests/unit/test_rooms.php`、`tests/e2e/meeting.cjs` |
 | PHP のセキュリティ設定 T86 | `tests/run-integration.sh` |
 | 録画の開始 / 停止 / 2 部屋同時 T70 | `tests/prod-entry-gates.sh`、`tests/prod-meeting-sim.sh`（メンテナー、本番環境） |

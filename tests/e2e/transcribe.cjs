@@ -287,6 +287,9 @@ function unzipEntry(buf, name) {
   ok('T60 /health：Jibri 回報 2 台錄製器、皆健康（1 台錄影中）', hj.jibri && hj.jibri.level === 'ok' && hj.jibri.recorders === 2 && hj.jibri.healthy === 2 && hj.jibri.busy === 1, JSON.stringify(hj.jibri));
   await pa.goto(BASE + '/dashboard'); await pa.waitForFunction(() => document.querySelector('#sysHealth .sh-item[data-k="jibri"]').className.includes('sh-'), null, { timeout: 15000 }).catch(() => {});
   ok('T60 儀表板系統狀態列顯示 Jibri 正常', ((await pa.getAttribute('#sysHealth .sh-item[data-k="jibri"]', 'class')) || '').includes('sh-ok'));
+  ok('T95 /health 帶回錄影空間預估（小時、每小時 MB、依據）', hj.jibri && hj.jibri.capacity && hj.jibri.capacity.hours > 0 && hj.jibri.capacity.rate_mb > 0 && ['measured', 'default'].includes(hj.jibri.capacity.basis), JSON.stringify(hj.jibri && hj.jibri.capacity));
+  const cap = await pa.$eval('#shRecCap', e => ({ cls: e.className, msg: e.querySelector('.sh-msg').textContent, tip: e.title })).catch(() => ({}));
+  ok('T95 儀表板顯示「錄影空間：約可再錄 N 小時」並有估算說明', (cap.cls || '').includes('sh-ok') && /\d/.test(cap.msg || '') && /MB/.test(cap.tip || ''), JSON.stringify(cap));
   // ---- 會議統計頁（v1.16.0）：圖表改版、時間軸預設收起 ----
   const uerr = []; pa.on('pageerror', e => uerr.push(e.message));
   await pa.goto(BASE + '/usage'); await pa.waitForTimeout(1200);
