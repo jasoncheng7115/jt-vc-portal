@@ -1,0 +1,10 @@
+# Semgrep: paths that are not scanned (see "Source code scanning scope" in SECURITY.md)
+# Test code (deliberate dummy credentials, tokens and attack strings)
+tests/
+# Third-party parts (checked through the SBOM instead)
+assets/vendor/
+lib/fonts/
+# Project website (GitHub Pages)
+docs/
+# Development and release tools (never loaded by the service)
+tools/

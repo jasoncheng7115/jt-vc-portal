@@ -123,6 +123,7 @@ CodeQL 掃描本 repo 的 Python（`jibri-recordings-api/`）、JavaScript（`te
 - [ ] T93 每一版都有 CycloneDX 1.5 格式 SBOM：程式 SBOM（`tools/make-sbom.py`）列出所有內附與 CDN 第三方元件及授權，版本＝`APP_VERSION`，CDN 雜湊＝頁面 SRI，Jitsi IFrame API 雜湊＝`Jaas::EXTERNAL_API_SRI`；映像 SBOM（syft，以 digest 釘版）有映像實際的 PHP 版本、Apache 與 Debian，且不含逐檔清單；兩份都不含機密或內網位址（`tests/test-sbom.sh`）。
 - [ ] T94 自動錄影預設勾選：有 Jibri 時，建立會議室表單預設勾選「兩人以上自動開始錄影」，除非系統設定 → 錄製設定關掉；開關會記稽核、只影響表單預設，沒勾就建立的會議室仍是關閉（`tests/unit/test_rooms.php`、`tests/run-integration.sh`）。
 - [ ] T95 錄影空間預估：管理員儀表板系統狀態顯示「約可再錄 N 小時」，依剩餘空間、保留政策的容量上限，與已完成錄影實測的每小時 MB 計算（錄影不足 10 分鐘時用每小時 160 MB）；滑鼠提示說明估算依據；沒有容量政策且少於 5 小時時變成警告（`tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`）。
+- [ ] T96 原碼掃描範圍：`sonar-project.properties`、`.semgrepignore`、`.snyk`、`.gitattributes` 與 SECURITY.md「Source code scanning scope」一節（英文與中文）列的排除清單一致（測試、第三方、介紹網站、工具）；排除的路徑存在；產品原碼路徑絕不被排除；這些設定檔不進 Docker 映像（`tests/test-scan-exclusions.sh`）。
 
 ### 3.4 來賓
 - [ ] 邀請連結 `/room/<名稱>` 與舊式 `/invite?room=` 皆可用。
@@ -478,6 +479,7 @@ CodeQL 掃描本 repo 的 Python（`jibri-recordings-api/`）、JavaScript（`te
 | 發版 SBOM（程式與映像）T93 | `tests/test-sbom.sh`、`tools/ci-build-release.sh`（建立 Release 前檢查兩份檔案） |
 | 自動錄影預設勾選 T94 | `tests/unit/test_rooms.php`、`tests/run-integration.sh` |
 | 錄影空間預估 T95 | `tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`（`tests/e2e/transcribe.cjs`） |
+| 原碼掃描範圍 T96 | `tests/test-scan-exclusions.sh` |
 | 已建立的會議室補寄邀請 T87 | `tests/run-integration.sh`（測試用 SMTP 收信器 `tests/stub/smtp-sink.php`）、`tests/unit/test_rooms.php`、`tests/e2e/meeting.cjs` |
 | PHP 安全設定 T86 | `tests/run-integration.sh` |
 | 錄影開始 / 停止 / 兩間同時 T70 | `tests/prod-entry-gates.sh`、`tests/prod-meeting-sim.sh`（維護者，正式環境） |

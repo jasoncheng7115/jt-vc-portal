@@ -1,0 +1,6 @@
+# Source code scanning and GitHub language statistics: third-party parts and the project website are not
+# this project's source code (see "Source code scanning scope" in SECURITY.md)
+assets/vendor/** linguist-vendored
+lib/fonts/** linguist-vendored
+docs/** linguist-documentation
+lib/fonts/*.ttf binary

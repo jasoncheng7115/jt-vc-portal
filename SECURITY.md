@@ -15,6 +15,37 @@ publish a GitHub Security Advisory within 7 days for confirmed issues.
 
 Published advisories: https://github.com/jasoncheng7115/jt-vc-portal/security/advisories
 
+## Source code scanning scope
+
+When a third party runs source code scanning (SAST), **scan these**:
+
+- The PHP application: `*.php` in the repository root, `lib/`, `lang/`, `webhooks/`
+- Front-end files of this project: `assets/` (except `assets/vendor/`)
+- Web server and container settings: `dot.htaccess` (installed as `.htaccess`), `Dockerfile`
+- The optional recording service on the Jibri host: `jibri-recordings-api/`
+- Deployment templates and scripts: `keycloak/`
+- `.github/workflows/`
+
+**Exclude these**:
+
+| Path | Contents | Why |
+|---|---|---|
+| `tests/` | Automated tests and test stubs | Not shipped; deliberately contains dummy passwords, tokens and attack strings to verify the protections, which causes many false positives |
+| `assets/vendor/` | Jitsi IFrame API (`jitsi-external-api.js`) | Third-party code, pinned with SRI; component checks use the SBOM |
+| `lib/fonts/` | Noto Sans TC font (SIL OFL) | Third-party binary |
+| `docs/` | Project website (GitHub Pages) | Static website, not part of the product |
+| `tools/` | Release, SBOM and icon tools | Run only on the developer machine or in the release workflow; never loaded by the application |
+
+Ready-made settings use this list: `sonar-project.properties` (SonarQube / SonarCloud), `.semgrepignore` (Semgrep), `.snyk` (Snyk Code) and `.gitattributes` (GitHub language statistics). GitHub CodeQL uses the default setup and scans everything. For Checkmarx, Fortify and similar tools, set the exclusions in the tool according to the table.
+
+### 原碼掃描範圍（中文）
+
+請第三方做原碼檢測（SAST）時，**掃這些**：PHP 主程式（根目錄的 `*.php`、`lib/`、`lang/`、`webhooks/`）、本專案的前端檔案 `assets/`（`assets/vendor/` 除外）、網站與容器設定（`dot.htaccess`、`Dockerfile`）、Jibri 主機上的選配錄影服務 `jibri-recordings-api/`、部署範本與腳本 `keycloak/`，以及 `.github/workflows/`。
+
+**排除這些**：`tests/`（自動化測試與測試替身，不出貨；刻意放了假密碼、假權杖與攻擊字串來驗證防護，會造成大量誤報）、`assets/vendor/`（第三方的 Jitsi IFrame API，以 SRI 固定版本，元件弱點用 SBOM 檢查）、`lib/fonts/`（第三方字型檔）、`docs/`（介紹網站，不在產品內）、`tools/`（發版、SBOM、圖示工具，只在開發機或發版流程執行，程式不會載入）。
+
+上面各工具的設定檔已照這份清單放好；GitHub CodeQL 用預設設定、全部都掃；Checkmarx、Fortify 等在工具端照上表設定。
+
 ## Software Bill of Materials (SBOM)
 
 Every Release (from v1.25.3) includes two CycloneDX 1.5 SBOM files, so you can check the

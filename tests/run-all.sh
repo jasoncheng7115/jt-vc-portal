@@ -18,3 +18,5 @@ echo "### transcribe (JTLW mock)"
 "$ROOT/tests/run-transcribe.sh" | tail -1
 echo "### sbom"
 "$ROOT/tests/test-sbom.sh" | tail -1
+echo "### scan exclusions"
+"$ROOT/tests/test-scan-exclusions.sh" | tail -1

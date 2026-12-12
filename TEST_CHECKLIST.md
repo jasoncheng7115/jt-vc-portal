@@ -123,6 +123,7 @@ CodeQL scans the Python (`jibri-recordings-api/`), JavaScript (`tests/`, Pages) 
 - [ ] T93 Every release has a CycloneDX 1.5 SBOM: the application SBOM (`tools/make-sbom.py`) lists every bundled and CDN third-party part with its licence, its version equals `APP_VERSION`, CDN hashes equal the page SRI and the Jitsi IFrame API hash equals `Jaas::EXTERNAL_API_SRI`; the image SBOM (syft, pinned by digest) has the image's real PHP version, Apache and Debian, without a per-file list; neither contains secrets or internal addresses (`tests/test-sbom.sh`).
 - [ ] T94 Auto-record ticked by default: with Jibri, the create-room form ticks "Start recording automatically when 2 or more people are present" unless System settings → Recording turns the default off; turning it off / on is audited and only affects the form, and a room created without the box stays off (`tests/unit/test_rooms.php`, `tests/run-integration.sh`).
 - [ ] T95 Recording space estimate: the admin dashboard system status shows "About N more hours of recording", computed from the free space, the retention policy space limit and the measured MB per hour of finished recordings (160 MB per hour until there are 10 minutes of recordings); the tooltip explains the basis; it turns into a warning below 5 hours when no space policy is set (`tests/unit/test_rooms.php`, `tests/run-integration.sh`, `tests/run-transcribe.sh`).
+- [ ] T96 Source code scanning scope: `sonar-project.properties`, `.semgrepignore`, `.snyk`, `.gitattributes` and the "Source code scanning scope" section of SECURITY.md (English and Chinese) list the same exclusions (tests, third-party, website, tools); excluded paths exist; product source paths are never excluded; the setting files are kept out of the Docker image (`tests/test-scan-exclusions.sh`).
 
 ### 3.4 Guests
 - [ ] Both the invite link `/room/<name>` and the legacy `/invite?room=` work.
@@ -478,6 +479,7 @@ Spot-check on every release; test everything for major changes:
 | Release SBOM (application and image) T93 | `tests/test-sbom.sh`, `tools/ci-build-release.sh` (checks both files before the Release is created) |
 | Auto-record ticked by default T94 | `tests/unit/test_rooms.php`, `tests/run-integration.sh` |
 | Recording space estimate T95 | `tests/unit/test_rooms.php`, `tests/run-integration.sh`, `tests/run-transcribe.sh` (`tests/e2e/transcribe.cjs`) |
+| Source code scanning scope T96 | `tests/test-scan-exclusions.sh` |
 | Invite people to an existing room T87 | `tests/run-integration.sh` (test SMTP receiver `tests/stub/smtp-sink.php`), `tests/unit/test_rooms.php`, `tests/e2e/meeting.cjs` |
 | PHP security settings T86 | `tests/run-integration.sh` |
 | Recording start / stop / two at once T70 | `tests/prod-entry-gates.sh`, `tests/prod-meeting-sim.sh` (maintainer, production) |

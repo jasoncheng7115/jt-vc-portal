@@ -1,0 +1,9 @@
+# Snyk Code: paths that are not scanned (see "Source code scanning scope" in SECURITY.md)
+version: v1.25.0
+exclude:
+  global:
+    - tests/**
+    - assets/vendor/**
+    - lib/fonts/**
+    - docs/**
+    - tools/**

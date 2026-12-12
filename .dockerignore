@@ -39,3 +39,9 @@ tools/
 jibri-recordings-api/
 keycloak/
 zap-reports/
+
+# === 原碼掃描工具設定（不進 image）===
+sonar-project.properties
+.semgrepignore
+.snyk
+.gitattributes
