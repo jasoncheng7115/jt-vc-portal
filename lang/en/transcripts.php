@@ -204,4 +204,6 @@ return [
   '正在產生波形…（長的錄影第一次要十幾秒）' => 'Generating the waveform… (long recordings take a few seconds the first time)',
   '錄影較大（{0} MB），錄影服務沒有提供波形，為了不拖垮瀏覽器這裡不畫；播放與點選跳播照常。' => 'The recording is large ({0} MB) and the recording service did not provide a waveform, so none is drawn here to avoid overloading the browser; playback and click-to-jump still work.',
   '這個錄影檔瀏覽器解不開，沒有畫波形；播放與點選跳播照常。' => 'The browser cannot decode this recording, so no waveform is drawn; playback and click-to-jump still work.',
+  '暫停清理逐字稿' => 'Transcript cleanup paused',
+  '錄影清單異常：{n} 份逐字稿對應的錄影都沒有出現在清單裡（清單共 {m} 段），先不清理逐字稿與摘要。請檢查錄影主機的儲存空間與錄影服務。' => 'Recording list looks wrong: the recordings of {n} transcripts are missing from the list ({m} recordings listed), so no transcripts or summaries are being deleted. Check the storage and the recording service on the recording host.',
 ];

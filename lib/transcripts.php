@@ -30,6 +30,7 @@ class Transcripts {
   const BACKOFF = [60, 120, 300, 600, 1800, 3600];
   const UNREACHABLE_LIMIT = 86400;           // 已送件後連續這麼久查不到 JTLW → 標失敗（不永遠卡在處理中）
   const SUMMARY_RETRY = [600, 1800, 3600];    // 摘要因 LLM 暫時故障失敗 → 10 / 30 / 60 分鐘後自動重做
+  const GONE_GRACE = 1800;                    // 可信清單連續 30 分鐘都沒有這段錄影才當成已刪（v1.26.1；清理記錄確認刪除的不必等）
   const JOB_RETRY = [600, 1800, 3600];        // 辨識失敗但可重試（例如 GPU 伺服器暫時不能用）→ 10 / 30 / 60 分鐘後直接 retry（JTLW v2.25.3 起錄影會保留，不必重傳）
 
   // ── 權限 ──
@@ -232,24 +233,74 @@ class Transcripts {
     return $ok;
   }
 
+  /**
+   * 決定哪些逐字稿可以因「錄影已刪」而清掉（v1.26.1，純函式便於測試）。
+   * $recIds＝可信（成功且完整）的錄影 id 清單；不可信時傳 null → 什麼都不做。
+   * $deleted＝錄影服務清理記錄確認刪除的 id（id => true）。
+   * 回傳 purge（可清）、mark（第一次發現不見，記下時間）、clear（又出現了，取消標記）、anomaly（一次不見太多，暫停清理）。
+   */
+  public static function reconcileGone(array $index, ?array $recIds, array $deleted, int $now): array {
+    $out = ['purge' => [], 'mark' => [], 'clear' => [], 'anomaly' => false];
+    if ($recIds === null) return $out;
+    $have = array_flip(array_map('strval', $recIds));
+    $missing = [];
+    foreach ($index as $id => $e) {
+      $id = (string)$id;
+      if (isset($have[$id])) { if (!empty($e['gone_seen_at'])) $out['clear'][] = $id; continue; }
+      if (($e['status'] ?? '') === 'uploading') continue;
+      $missing[$id] = $e;
+    }
+    if (!$missing) return $out;
+    // 一次不見太多：清單是空的，或至少 3 筆且超過一半 → 很可能是儲存或服務出問題
+    $out['anomaly'] = !$have || (count($missing) >= 3 && count($missing) * 2 > count($index));
+    foreach ($missing as $id => $e) {
+      if (isset($deleted[$id])) { $out['purge'][] = $id; continue; }   // 清理記錄確認已刪
+      if ($out['anomaly']) continue;
+      $seen = (int)($e['gone_seen_at'] ?? 0);
+      if ($seen === 0) $out['mark'][] = $id;
+      elseif ($now - $seen >= self::GONE_GRACE) $out['purge'][] = $id;
+    }
+    return $out;
+  }
+
+  /** 錄影清單異常（一次不見太多）：記稽核，6 小時最多一次。 */
+  private static function noteAnomaly(int $missing, int $listed): void {
+    $f = DATA_DIR . '/transcripts-guard.json';
+    $due = false;
+    Store::update($f, function ($d) use (&$due) {
+      $d = is_array($d) ? $d : [];
+      if (time() - (int)($d['anomaly_at'] ?? 0) >= 21600) { $d['anomaly_at'] = time(); $due = true; }
+      return $d;
+    }, []);
+    if ($due) Audit::log('transcript_keep', tk('錄影清單異常：{n} 份逐字稿對應的錄影都沒有出現在清單裡（清單共 {m} 段），先不清理逐字稿與摘要。請檢查錄影主機的儲存空間與錄影服務。', ['n' => $missing, 'm' => $listed]), ['actor' => 'system', 'result' => 'fail']);
+  }
+
   // ── 背景工作（transcribe-worker.php 每分鐘呼叫；只有一個執行個體）──
   public static function runWorker(?callable $log = null): array {
     $log = $log ?? function ($m) {};
     $stats = ['auto_enqueued' => 0, 'submitted' => 0, 'polled' => 0, 'finished' => 0, 'purged' => 0];
     if (!Settings::transcribeReady()) { $log('transcribe not configured'); return $stats; }
     $recs = [];
-    foreach (Recordings::listRecordings() as $r) { if (!empty($r['id'])) $recs[(string)$r['id']] = $r; }
-    $listed = Recordings::configured() && (Recordings::ping());
+    $ls = Recordings::configured() ? Recordings::listState() : ['ok' => false, 'complete' => false, 'recs' => []];
+    foreach ($ls['recs'] as $r) { if (!empty($r['id'])) $recs[(string)$r['id']] = $r; }
+    $trusted = $ls['ok'] && $ls['complete'];
 
-    // 1. 錄影不在了 → 刪除本地結果與 JTLW 端紀錄（保留政策跟著錄影走）
-    if ($listed) {
-      foreach (self::all() as $id => $e) {
-        if (isset($recs[$id])) continue;
-        if (in_array($e['status'] ?? '', ['uploading'], true)) continue;
-        self::purge((string)$id, 'recording_gone');
-        $stats['purged']++;
-      }
+    // 1. 錄影確定不在了 → 刪除本地結果與 JTLW 端紀錄（保留政策跟著錄影走）。
+    //    v1.26.1：清單讀不到、不完整、舊版錄影服務 → 一律不刪；可信清單裡沒有也要連續 30 分鐘才刪（清理記錄確認的除外）；
+    //    一次「不見」太多（例如錄影目錄沒掛上）→ 視為異常、不刪，並記稽核。
+    $idx = self::all();
+    $missing = array_filter($idx, fn($e, $id) => !isset($recs[$id]) && ($e['status'] ?? '') !== 'uploading', ARRAY_FILTER_USE_BOTH);
+    $plan = self::reconcileGone($idx, $trusted ? array_keys($recs) : null, $trusted && $missing ? Recordings::deletedIds() : [], time());
+    foreach ($plan['purge'] as $id) { self::purge((string)$id, 'recording_gone'); $stats['purged']++; }
+    if ($plan['mark'] || $plan['clear']) {
+      self::mutate(function (array &$d) use ($plan) {
+        foreach ($plan['mark'] as $id) if (isset($d[$id])) $d[$id]['gone_seen_at'] = time();
+        foreach ($plan['clear'] as $id) if (isset($d[$id])) unset($d[$id]['gone_seen_at']);
+        return true;
+      });
     }
+    if ($plan['anomaly']) self::noteAnomaly(count($missing), count($recs));
+    if (!$trusted) $log('recording list not trusted (ok=' . (int)$ls['ok'] . ', complete=' . (int)$ls['complete'] . '): nothing purged');
 
     // 2. 自動產生：錄影完成（status ok）、在啟用自動之後錄的、符合權限
     $since = (int)(Settings::getSection('transcribe')['auto_since'] ?? 0);
@@ -268,7 +319,7 @@ class Transcripts {
     // 3. 送件：一次只上傳一件（JTLW 要求一件一件來）
     foreach (self::all() as $id => $e) {
       if (($e['status'] ?? '') !== 'pending' || (int)($e['next_try_at'] ?? 0) > time()) continue;
-      if (!isset($recs[$id])) { self::fail($id, 'recording_missing', false); continue; }
+      if (!isset($recs[$id])) continue;   // 錄影暫時查不到：先不送、也不判失敗（確定刪除時第 1 步會清掉）
       self::submit((string)$id, $recs[$id], $log);
       $stats['submitted']++;
       break;

@@ -124,6 +124,7 @@ CodeQL 掃描本 repo 的 Python（`jibri-recordings-api/`）、JavaScript（`te
 - [ ] T94 自動錄影預設勾選：有 Jibri 時，建立會議室表單預設勾選「兩人以上自動開始錄影」，除非系統設定 → 錄製設定關掉；開關會記稽核、只影響表單預設，沒勾就建立的會議室仍是關閉（`tests/unit/test_rooms.php`、`tests/run-integration.sh`）。
 - [ ] T95 錄影空間預估：管理員儀表板系統狀態顯示「約可再錄 N 小時」，依剩餘空間、保留政策的容量上限，與已完成錄影實測的每小時 MB 計算（錄影不足 10 分鐘時用每小時 160 MB）；滑鼠提示說明估算依據；沒有容量政策且少於 5 小時時變成警告（`tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`）。
 - [ ] T96 原碼掃描範圍：`sonar-project.properties`、`.semgrepignore`、`.snyk`、`.gitattributes` 與 SECURITY.md「Source code scanning scope」一節（英文與中文）列的排除清單一致（測試、第三方、介紹網站、工具）；排除的路徑存在；產品原碼路徑絕不被排除；這些設定檔不進 Docker 映像（`tests/test-scan-exclusions.sh`）。
+- [ ] T97 確定錄影已刪才清逐字稿：清單讀取失敗、舊版（沒有 `complete`）、不完整都不刪；完整清單裡第一次不見只標記，30 分鐘後才刪，清理記錄確認已刪則立即刪；清單是空的或一次不見太多會暫停清理並記稽核「暫停清理逐字稿」；錄影服務（第 4 版）回報 `complete`，錄影目錄不存在時回 503 而不是空清單（`tests/unit/test_transcripts.php`、`tests/run-transcribe.sh`、`tests/test-jibri-api.sh`）。
 
 ### 3.4 來賓
 - [ ] 邀請連結 `/room/<名稱>` 與舊式 `/invite?room=` 皆可用。
@@ -480,6 +481,7 @@ CodeQL 掃描本 repo 的 Python（`jibri-recordings-api/`）、JavaScript（`te
 | 自動錄影預設勾選 T94 | `tests/unit/test_rooms.php`、`tests/run-integration.sh` |
 | 錄影空間預估 T95 | `tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`（`tests/e2e/transcribe.cjs`） |
 | 原碼掃描範圍 T96 | `tests/test-scan-exclusions.sh` |
+| 確定錄影已刪才清逐字稿 T97 | `tests/unit/test_transcripts.php`、`tests/run-transcribe.sh`、`tests/test-jibri-api.sh` |
 | 已建立的會議室補寄邀請 T87 | `tests/run-integration.sh`（測試用 SMTP 收信器 `tests/stub/smtp-sink.php`）、`tests/unit/test_rooms.php`、`tests/e2e/meeting.cjs` |
 | PHP 安全設定 T86 | `tests/run-integration.sh` |
 | 錄影開始 / 停止 / 兩間同時 T70 | `tests/prod-entry-gates.sh`、`tests/prod-meeting-sim.sh`（維護者，正式環境） |

@@ -124,6 +124,7 @@ CodeQL scans the Python (`jibri-recordings-api/`), JavaScript (`tests/`, Pages) 
 - [ ] T94 Auto-record ticked by default: with Jibri, the create-room form ticks "Start recording automatically when 2 or more people are present" unless System settings → Recording turns the default off; turning it off / on is audited and only affects the form, and a room created without the box stays off (`tests/unit/test_rooms.php`, `tests/run-integration.sh`).
 - [ ] T95 Recording space estimate: the admin dashboard system status shows "About N more hours of recording", computed from the free space, the retention policy space limit and the measured MB per hour of finished recordings (160 MB per hour until there are 10 minutes of recordings); the tooltip explains the basis; it turns into a warning below 5 hours when no space policy is set (`tests/unit/test_rooms.php`, `tests/run-integration.sh`, `tests/run-transcribe.sh`).
 - [ ] T96 Source code scanning scope: `sonar-project.properties`, `.semgrepignore`, `.snyk`, `.gitattributes` and the "Source code scanning scope" section of SECURITY.md (English and Chinese) list the same exclusions (tests, third-party, website, tools); excluded paths exist; product source paths are never excluded; the setting files are kept out of the Docker image (`tests/test-scan-exclusions.sh`).
+- [ ] T97 Transcripts are removed only when the recording is confirmed deleted: a failed, old-style (no `complete`) or incomplete recording list removes nothing; a recording missing from a complete list is first only marked, and removed after 30 minutes or at once when the cleanup log confirms the deletion; an empty list or many recordings missing at once pauses cleanup and writes the audit entry "Transcript cleanup paused"; the recording service (version 4) reports `complete` and returns 503 instead of an empty list when the recording folder is missing (`tests/unit/test_transcripts.php`, `tests/run-transcribe.sh`, `tests/test-jibri-api.sh`).
 
 ### 3.4 Guests
 - [ ] Both the invite link `/room/<name>` and the legacy `/invite?room=` work.
@@ -480,6 +481,7 @@ Spot-check on every release; test everything for major changes:
 | Auto-record ticked by default T94 | `tests/unit/test_rooms.php`, `tests/run-integration.sh` |
 | Recording space estimate T95 | `tests/unit/test_rooms.php`, `tests/run-integration.sh`, `tests/run-transcribe.sh` (`tests/e2e/transcribe.cjs`) |
 | Source code scanning scope T96 | `tests/test-scan-exclusions.sh` |
+| Transcripts removed only when the recording is confirmed deleted T97 | `tests/unit/test_transcripts.php`, `tests/run-transcribe.sh`, `tests/test-jibri-api.sh` |
 | Invite people to an existing room T87 | `tests/run-integration.sh` (test SMTP receiver `tests/stub/smtp-sink.php`), `tests/unit/test_rooms.php`, `tests/e2e/meeting.cjs` |
 | PHP security settings T86 | `tests/run-integration.sh` |
 | Recording start / stop / two at once T70 | `tests/prod-entry-gates.sh`, `tests/prod-meeting-sim.sh` (maintainer, production) |

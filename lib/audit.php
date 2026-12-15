@@ -25,6 +25,7 @@ class Audit {
       'transcript_failed'   => t('逐字稿失敗'),
       'transcript_cancel'   => t('取消逐字稿'),
       'transcript_delete'   => t('刪除逐字稿'),
+      'transcript_keep'     => t('暫停清理逐字稿'),
       'transcript_view'     => t('檢視逐字稿'),
       'transcript_download' => t('下載逐字稿'),
       'transcript_speakers' => t('逐字稿發言者改名'),

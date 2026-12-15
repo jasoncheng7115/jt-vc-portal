@@ -321,6 +321,33 @@ test('T82 swapCodes：只換已改名的代號；前後接英數字不換；一�
   eq(Transcripts::swapCodes('S1', []), 'S1');
 });
 
+test('T97 reconcileGone：清單不可信不刪、第一次不見只標記、30 分鐘後才刪、清理記錄確認立即刪、一次不見太多暫停', function () {
+  $now = 1800000000;
+  $idx = ['a' => ['status' => 'done'], 'b' => ['status' => 'done'], 'c' => ['status' => 'partial'], 'd' => ['status' => 'done'], 'e' => ['status' => 'done']];
+  $r = Transcripts::reconcileGone($idx, null, ['a' => true], $now);
+  ok(!$r['purge'] && !$r['mark'] && !$r['anomaly'], '清單不可信（null）→ 什麼都不做，連清理記錄也不採信');
+  $r = Transcripts::reconcileGone($idx, ['b', 'c', 'd', 'e'], [], $now);
+  ok($r['mark'] === ['a'] && !$r['purge'] && !$r['anomaly'], '可信清單第一次沒看到 → 只標記');
+  $idx['a']['gone_seen_at'] = $now - 600;
+  $r = Transcripts::reconcileGone($idx, ['b', 'c', 'd', 'e'], [], $now);
+  ok(!$r['purge'] && !$r['mark'], '不見未滿 30 分鐘 → 不刪也不重新標記');
+  $idx['a']['gone_seen_at'] = $now - Transcripts::GONE_GRACE;
+  $r = Transcripts::reconcileGone($idx, ['b', 'c', 'd', 'e'], [], $now);
+  ok($r['purge'] === ['a'], '連續 30 分鐘不見 → 刪');
+  $r = Transcripts::reconcileGone($idx, ['a', 'b', 'c', 'd', 'e'], [], $now);
+  ok($r['clear'] === ['a'] && !$r['purge'], '又出現了 → 取消標記');
+  unset($idx['a']['gone_seen_at']);
+  $r = Transcripts::reconcileGone($idx, ['b', 'c', 'd', 'e'], ['a' => true], $now);
+  ok($r['purge'] === ['a'], '清理記錄確認已刪 → 不用等');
+  $r = Transcripts::reconcileGone($idx, [], [], $now);
+  ok($r['anomaly'] && !$r['purge'] && !$r['mark'], '清單是空的 → 異常，全部保留、不標記');
+  $r = Transcripts::reconcileGone($idx, ['d', 'e'], ['a' => true], $now);
+  ok($r['anomaly'] && $r['purge'] === ['a'] && !$r['mark'], '一次不見超過一半 → 異常；只有清理記錄確認的可以刪');
+  $up = ['u' => ['status' => 'uploading'], 'v' => ['status' => 'done']];
+  $r = Transcripts::reconcileGone($up, ['v'], [], $now);
+  ok(!$r['mark'] && !$r['purge'], '上傳中的不動');
+});
+
 $t = $GLOBALS['__t'];
 echo "\n{$t['pass']} passed, {$t['fail']} failed\n";
 exit($t['fail'] ? 1 : 0);

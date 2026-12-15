@@ -54,4 +54,13 @@ env -i PATH=/nonexistent REC_DIR=$D API_TOKEN=tok PORT=19081 ALLOW_IPS=127.0.0.1
 sleep 1
 if [ -f "$D/rec4/m.mp4" ]; then chk "T80 沒有解碼器 → 503 no_decoder" "$(curl -s -H 'Authorization: Bearer tok' http://127.0.0.1:19081/api/recordings/rec4/peaks | python3 -c 'import json,sys;print(json.load(sys.stdin).get("error"))')" no_decoder; fi
 kill $PID2 2>/dev/null
+# T97（v1.26.1）：錄影清單回報是否完整；錄影目錄不存在時不可回「成功、0 筆」
+chk "T97 ping version 4" "$(curl -s -H 'Authorization: Bearer tok' http://127.0.0.1:19080/api/ping | python3 -c 'import json,sys;print(json.load(sys.stdin).get("version"))')" 4
+chk "T97 錄影清單帶 complete=true" "$(curl -s -H 'Authorization: Bearer tok' http://127.0.0.1:19080/api/recordings | python3 -c 'import json,sys;print(json.load(sys.stdin).get("complete"))')" True
+NOD=$(mktemp -u)
+env -i PATH=/usr/bin:/bin REC_DIR=$NOD API_TOKEN=tok PORT=19082 ALLOW_IPS=127.0.0.1 "$(command -v python3)" "$SRV" & PID3=$!
+sleep 1
+chk "T97 錄影目錄不存在 → 503（不是成功的空清單）" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer tok' http://127.0.0.1:19082/api/recordings)" 503
+chk "T97 錄影目錄不存在時 stats 仍可用（容量 / 健康）" "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer tok' http://127.0.0.1:19082/api/stats)" 200
+kill $PID3 2>/dev/null
 echo; echo "$PASS passed, $FAIL failed"; [ $FAIL -eq 0 ]

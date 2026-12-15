@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/icon.svg" alt="jt-vc-portal" width="96" height="96"></p>
 
-# jt-vc-portal v1.26.0 — 会議管理システム
+# jt-vc-portal v1.26.1 — 会議管理システム
 
 > English: [README.md](README.md) · 繁體中文: [README_zh-TW.md](README_zh-TW.md)
 
@@ -213,16 +213,16 @@ server {
 
 ```bash
 # 1) Release ページからイメージとチェックサムファイルをダウンロード（最新のバージョン番号を使用）
-curl -LO https://github.com/jasoncheng7115/jt-vc-portal/releases/download/v1.26.0/jt-vc-portal-1.26.0-docker-amd64.tar.gz
-curl -LO https://github.com/jasoncheng7115/jt-vc-portal/releases/download/v1.26.0/jt-vc-portal-1.26.0-docker-amd64.tar.gz.sha256
+curl -LO https://github.com/jasoncheng7115/jt-vc-portal/releases/download/v1.26.1/jt-vc-portal-1.26.1-docker-amd64.tar.gz
+curl -LO https://github.com/jasoncheng7115/jt-vc-portal/releases/download/v1.26.1/jt-vc-portal-1.26.1-docker-amd64.tar.gz.sha256
 
-#    任意：SBOM ファイル jt-vc-portal-1.26.0-sbom.cdx.json / -image-sbom.cdx.json（脆弱性スキャナー向けの部品一覧）
+#    任意：SBOM ファイル jt-vc-portal-1.26.1-sbom.cdx.json / -image-sbom.cdx.json（脆弱性スキャナー向けの部品一覧）
 
 # 2) 完全性を検証（OK と表示されるはず）
-sha256sum -c jt-vc-portal-1.26.0-docker-amd64.tar.gz.sha256
+sha256sum -c jt-vc-portal-1.26.1-docker-amd64.tar.gz.sha256
 
-# 3) イメージを読み込む（jt-vc-portal:1.26.0 と :latest のタグが作成される）
-docker load < jt-vc-portal-1.26.0-docker-amd64.tar.gz
+# 3) イメージを読み込む（jt-vc-portal:1.26.1 と :latest のタグが作成される）
+docker load < jt-vc-portal-1.26.1-docker-amd64.tar.gz
 
 # 4) ホスト側で永続ディレクトリを準備（www-data の UID は既定で 33）
 mkdir -p /opt/jt-vc-portal/keys /opt/jt-vc-portal/data
@@ -271,6 +271,7 @@ Docker イメージと Release イメージにはすべて含まれているた�
 | v1.14.0 より前 | 議事録の PDF / DOCX / ODT エクスポートには PHP の `zlib` 拡張（Debian / Ubuntu の PHP パッケージには組み込み済み）と、同梱フォント `lib/fonts/NotoSansTC-Regular.ttf`（`git pull` で取得されます）が必要です。 |
 | v1.19.0 より前 | 直接インストールしたサイト：PHP の最低バージョンは **8.3** になりました（PHP 8.2 のセキュリティ修正は 2026-12-31 で終了）。Docker イメージと Release イメージはすでに 8.4 のため対応不要です。 |
 | v1.24.0 より前 | 招待メールのテンプレートに `{title}`（会議のテーマ。未入力なら会議室名）を追加。既定テンプレートのサイトは自動で適用されます。**カスタマイズ済みの場合はテンプレートの `{room}` を `{title}` に変更**すると、招待メールにテーマが表示されます。 |
+| v1.26.1 より前 | セルフホストの Jibri があるサイト：Jibri ホストの `jibri-recordings-api/server.py` を更新し、`systemctl restart jibri-recordings-api` を実行してください。portal は録画サービスが一覧の完全性を確認した場合にのみ、削除された録画の文字起こしを削除するようになりました。更新前のサービスでは、削除された録画の文字起こしが残るだけで、データは失われません。 |
 | v1.26.0 より前 | セルフホストの Jibri があるサイト：新しい会議室では「2 人以上になったら自動で録画を開始」が既定でオンになりました。不要な場合は、システム設定 → 録画設定で既定のオンを外してください（作成済みの会議室は変わりません）。 |
 | v1.25.4 より前 | 直接インストールしたサイト：PHP を 8.4.28 / 8.3.37 以降に更新（2026-11-19 のセキュリティ更新）。Docker の場合はイメージを再ビルド（`docker build --pull`）するか v1.25.4 のイメージを使うだけです。 |
 | v1.22.1 より前 | 直接インストールしたサイト：PHP を 8.4.27 / 8.3.36 以降に更新（2026-10-21 のセキュリティ更新）し、`php.ini` で `session.upload_progress.enabled=Off` を設定してください。Docker の場合はイメージを再ビルド（`docker build --pull`）するだけです。 |

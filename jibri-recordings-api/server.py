@@ -133,42 +133,59 @@ def _room_of(d, mp4):
     return ""
 
 def scan():
+    return scan_checked(strict=False)[0]
+
+def scan_checked(strict=True):
+    """回 (錄影清單, 清單是否完整)。v4 起給 /api/recordings 用：portal 只在「完整」時才把清單裡沒有的錄影
+    當成已刪除（才會清掉對應的逐字稿）。錄影目錄不存在或讀不到 → strict 時丟 OSError（API 回 503）；
+    個別錄影資料夾讀不到 → 仍列出 id（status=unreadable）並標成不完整。"""
     out = []
+    complete = True
     if not os.path.isdir(REC_DIR):
-        return out
+        if strict:
+            raise OSError("rec_dir_unavailable")
+        return out, False
     now = time.time()
-    for rid in os.listdir(REC_DIR):
+    names = os.listdir(REC_DIR)          # 讀不到目錄 → OSError（strict 時由 API 回 503）
+    for rid in names:
         d = os.path.join(REC_DIR, rid)
-        if not os.path.isdir(d):
-            continue
-        mp4 = next((f for f in sorted(os.listdir(d)) if f.lower().endswith(".mp4")), None)
-        has_meta = os.path.isfile(os.path.join(d, "metadata.json"))
-        if not mp4:
-            # 無 mp4：會議異常結束殘留（只剩 metadata 或 .part）
-            st = os.stat(d)
-            out.append({"id": rid, "room": _room_of(d, None), "file": None,
-                        "size": _dir_size(d), "mtime": int(st.st_mtime), "status": "orphan"})
-            continue
-        mp4path = os.path.join(d, mp4)
-        st = os.stat(mp4path)
-        age = now - st.st_mtime
-        # Jibri 會在「停止錄影並 finalize」後才寫 metadata.json；它一旦存在就代表已結束。
-        # 不能只靠 mtime（剛停的檔 mtime 也很新，會誤判為錄製中）。
-        # 完成與否以「能否解析出 mp4 時長(mvhd)」判定，不用檔案大小（短/靜態畫面也可能很小但完整）。
-        dur = 0
-        if has_meta:
-            dur = _mp4_duration(mp4path)
-            status = "ok" if dur > 0 else "incomplete"   # 已 finalize 且可解析時長 → 正常
-        elif age < RECORDING_GRACE:
-            status = "recording"      # 還在寫、尚未 finalize（無 metadata.json）
-        else:
-            dur = _mp4_duration(mp4path)
-            status = "incomplete"     # 無 metadata 又久未變動 → 中斷殘留
-        out.append({"id": rid, "room": _room_of(d, mp4), "file": mp4,
-                    "size": st.st_size, "mtime": int(st.st_mtime), "status": status,
-                    "duration": dur})
+        try:
+            if not os.path.isdir(d):
+                continue
+            item = _scan_one(rid, d, now)
+        except OSError:
+            complete = False
+            item = {"id": rid, "room": None, "file": None, "size": 0, "mtime": 0, "status": "unreadable"}
+        out.append(item)
     out.sort(key=lambda x: x["mtime"], reverse=True)
-    return out
+    return out, complete
+
+def _scan_one(rid, d, now):
+    mp4 = next((f for f in sorted(os.listdir(d)) if f.lower().endswith(".mp4")), None)
+    has_meta = os.path.isfile(os.path.join(d, "metadata.json"))
+    if not mp4:
+        # 無 mp4：會議異常結束殘留（只剩 metadata 或 .part）
+        st = os.stat(d)
+        return {"id": rid, "room": _room_of(d, None), "file": None,
+                "size": _dir_size(d), "mtime": int(st.st_mtime), "status": "orphan"}
+    mp4path = os.path.join(d, mp4)
+    st = os.stat(mp4path)
+    age = now - st.st_mtime
+    # Jibri 會在「停止錄影並 finalize」後才寫 metadata.json；它一旦存在就代表已結束。
+    # 不能只靠 mtime（剛停的檔 mtime 也很新，會誤判為錄製中）。
+    # 完成與否以「能否解析出 mp4 時長(mvhd)」判定，不用檔案大小（短/靜態畫面也可能很小但完整）。
+    dur = 0
+    if has_meta:
+        dur = _mp4_duration(mp4path)
+        status = "ok" if dur > 0 else "incomplete"   # 已 finalize 且可解析時長 → 正常
+    elif age < RECORDING_GRACE:
+        status = "recording"      # 還在寫、尚未 finalize（無 metadata.json）
+    else:
+        dur = _mp4_duration(mp4path)
+        status = "incomplete"     # 無 metadata 又久未變動 → 中斷殘留
+    return {"id": rid, "room": _room_of(d, mp4), "file": mp4,
+            "size": st.st_size, "mtime": int(st.st_mtime), "status": status,
+            "duration": dur}
 
 def _jibri_health(name):
     """問 Jibri 自己的健康 API（容器內 127.0.0.1:2222）：忙碌狀態與健康狀態。取不到就標 UNKNOWN。"""
@@ -254,7 +271,7 @@ def run_cleanup():
     c = load_conf()
     removed = []
     now = time.time()
-    recs = [r for r in scan() if r["status"] != "recording"]   # 錄製中排除
+    recs = [r for r in scan() if r["status"] not in ("recording", "unreadable")]   # 錄製中、讀不到的都不動
 
     if c["time_enabled"]:
         cutoff = now - c["time_days"] * 86400
@@ -425,7 +442,7 @@ class H(BaseHTTPRequestHandler):
             return self._deny()
         u = urllib.parse.urlparse(self.path)
         if u.path == "/api/ping":
-            return self._json({"ok": True, "service": "jibri-recordings-api", "version": 3})
+            return self._json({"ok": True, "service": "jibri-recordings-api", "version": 4})
         if u.path == "/api/stats":
             return self._json({"ok": True, **stats()})
         if u.path == "/api/config":
@@ -433,7 +450,11 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/api/cleanup-log":
             return self._json({"ok": True, "log": tail_log()})
         if u.path == "/api/recordings":
-            return self._json({"ok": True, "recordings": scan()})
+            try:
+                recs, complete = scan_checked(strict=True)
+            except OSError:
+                return self._json({"ok": False, "error": "rec_dir_unavailable"}, 503)
+            return self._json({"ok": True, "complete": complete, "recordings": recs})
         m = re.fullmatch(r"/api/recordings/([^/]+)/file", u.path)
         if m:
             return self._serve(urllib.parse.unquote(m.group(1)), urllib.parse.parse_qs(u.query))

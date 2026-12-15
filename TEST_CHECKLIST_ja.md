@@ -124,6 +124,7 @@ CodeQL は本リポジトリの Python（`jibri-recordings-api/`）、JavaScript
 - [ ] T94 自動録画を既定でオン：Jibri がある場合、システム設定 → 録画設定で既定をオフにしない限り、会議室作成フォームの「2 人以上になったら自動で録画を開始」は既定でオン。切り替えは監査ログに記録され、フォームの既定値だけに影響し、オフのまま作成した会議室はオフのまま（`tests/unit/test_rooms.php`、`tests/run-integration.sh`）。
 - [ ] T95 録画容量の見積もり：管理者ダッシュボードのシステム状態に「あと約 N 時間録画できます」を表示。空き容量、保持ポリシーの容量上限、完了した録画で実測した 1 時間あたりの MB から計算（録画が 10 分未満の間は 1 時間 160 MB）。ツールチップで見積もりの根拠を説明し、容量ポリシーがなく 5 時間未満のときは警告になる（`tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`）。
 - [ ] T96 ソースコードスキャンの範囲：`sonar-project.properties`、`.semgrepignore`、`.snyk`、`.gitattributes` と SECURITY.md の「Source code scanning scope」節（英語と中国語）の除外リストが一致する（テスト、サードパーティ、紹介サイト、ツール）。除外パスが存在し、製品のソースコードは決して除外されず、これらの設定ファイルは Docker イメージに含まれない（`tests/test-scan-exclusions.sh`）。
+- [ ] T97 録画の削除が確認できたときだけ文字起こしを削除：一覧の取得失敗、旧版（`complete` なし）、不完全な一覧では何も削除しない。完全な一覧で初めて見当たらないときは印を付けるだけで、30 分後に削除、整理ログで削除が確認された場合は即削除。一覧が空、または一度に多数が消えた場合は整理を一時停止し監査ログ「文字起こしの整理を一時停止」を記録。録画サービス（第 4 版）は `complete` を返し、録画フォルダーがない場合は空の一覧ではなく 503 を返す（`tests/unit/test_transcripts.php`、`tests/run-transcribe.sh`、`tests/test-jibri-api.sh`）。
 
 ### 3.4 ゲスト
 - [ ] 招待リンク `/room/<name>` と旧形式の `/invite?room=` のどちらも機能する。
@@ -480,6 +481,7 @@ CodeQL は本リポジトリの Python（`jibri-recordings-api/`）、JavaScript
 | 自動録画を既定でオン T94 | `tests/unit/test_rooms.php`、`tests/run-integration.sh` |
 | 録画容量の見積もり T95 | `tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`（`tests/e2e/transcribe.cjs`） |
 | ソースコードスキャンの範囲 T96 | `tests/test-scan-exclusions.sh` |
+| 録画の削除が確認できたときだけ文字起こしを削除 T97 | `tests/unit/test_transcripts.php`、`tests/run-transcribe.sh`、`tests/test-jibri-api.sh` |
 | 作成済みの会議室への追加招待 T87 | `tests/run-integration.sh`（テスト用 SMTP 受信 `tests/stub/smtp-sink.php`）、`tests/unit/test_rooms.php`、`tests/e2e/meeting.cjs` |
 | PHP のセキュリティ設定 T86 | `tests/run-integration.sh` |
 | 録画の開始 / 停止 / 2 部屋同時 T70 | `tests/prod-entry-gates.sh`、`tests/prod-meeting-sim.sh`（メンテナー、本番環境） |

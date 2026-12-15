@@ -13,7 +13,14 @@ header('Content-Type: application/json');
 if ($path === '/api/ping') { echo '{"ok":true}'; return true; }
 if ($path === '/api/stats') { echo json_encode(['disk' => ['total' => 1e10, 'used' => 1e9, 'free' => 9e9], 'recordings' => ['count' => count($recs), 'size' => (int)array_sum(array_column($recs, 'size'))],
   'jibri' => ['recorders' => 2, 'source' => 'docker', 'detail' => [['name' => 'jibri-1', 'busy' => 'IDLE', 'health' => 'HEALTHY'], ['name' => 'jibri-2', 'busy' => 'BUSY', 'health' => 'HEALTHY']]]]); return true; }
-if ($path === '/api/recordings' && $_SERVER['REQUEST_METHOD'] === 'GET') { echo json_encode(['recordings' => $recs]); return true; }
+if ($path === '/api/recordings' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+  // 測試用：/data/list-mode 控制清單狀況（v1.26.1，T97）：fail＝500、old＝舊版沒有 complete、incomplete＝不完整、empty＝空清單
+  $mode = trim((string)@file_get_contents("$data/list-mode"));
+  if ($mode === 'fail') { http_response_code(500); echo '{}'; return true; }
+  if ($mode === 'old') { echo json_encode(['recordings' => $recs]); return true; }
+  echo json_encode(['ok' => true, 'complete' => $mode !== 'incomplete', 'recordings' => $mode === 'empty' ? [] : $recs]); return true;
+}
+if ($path === '/api/cleanup-log') { echo json_encode(['ok' => true, 'log' => json_decode((string)@file_get_contents("$data/cleanup-log.json"), true) ?: []]); return true; }
 if (preg_match('#^/api/recordings/([A-Za-z0-9_-]+)/file$#', $path, $m)) {
   $f = "$data/{$m[1]}.mp4";
   if (!is_file($f)) { http_response_code(404); echo '{}'; return true; }

@@ -2,6 +2,13 @@
 
 > 繁體中文: [CHANGELOG_zh-TW.md](CHANGELOG_zh-TW.md) · 日本語: [CHANGELOG_ja.md](CHANGELOG_ja.md)
 
+## v1.26.1 — Keep transcripts unless the recording is confirmed deleted
+
+- Fix (found in an external code review; no data loss has been observed): with a self-hosted Jibri, the background job could treat "the recording list could not be read" as "the recording was deleted" and remove that recording's transcript and summary. It now removes them only when the recording service reports a complete list: a failed, incomplete or old-style list never removes anything; a recording must be missing from complete lists for 30 minutes (or appear in the service's cleanup log as deleted); and if many recordings vanish at once (for example the recording storage is not mounted), cleanup pauses and an audit entry "Transcript cleanup paused" is written. A transcript waiting to be sent is no longer marked failed when the list is temporarily unavailable.
+- jibri-recordings-api (version 4): the recording list now says whether it is complete, returns an error instead of an empty list when the recording folder is missing, lists unreadable folders instead of failing, and the retention cleanup never deletes an unreadable folder. Update `server.py` on the Jibri host (see the upgrade table in the README).
+- Also since v1.26.0: source code scanning settings for third-party SAST (`sonar-project.properties`, `.semgrepignore`, `.snyk`, `.gitattributes`, "Source code scanning scope" in SECURITY.md).
+- Tests T96, T97.
+
 ## v1.26.0 — Auto-record by default; recording space estimate on the dashboard
 
 - With a self-hosted Jibri, "Start recording automatically when 2 or more people are present" is now ticked by default when creating a room, so a meeting is not lost because the host forgot to press record. Hosts can still untick it per room; admins can change the default in System settings → Recording settings (audited). Existing rooms are not changed.

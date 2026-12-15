@@ -179,15 +179,31 @@ echo "== T21 重複事件（duplicate）只處理一次"
 enq rec-dup01 >/dev/null
 chk "T21 狀態 done" "$(until_done rec-dup01 duplicate)" done
 
-echo "== T22 錄影不在了 → 刪除本地結果與 JTLW 紀錄"
+echo "== T22 / T97 錄影確定刪除才清逐字稿與摘要（v1.26.1）"
+lmode() { printf '%s' "$1" > "$JDATA/list-mode"; }
+dropRec() { python3 -c 'import json,sys; p=sys.argv[1]+"/recs.json"; d=json.load(open(p)); json.dump([r for r in d if r["id"]!=sys.argv[2]],open(p,"w"))' "$JDATA" "$1"; }
+ageGone() { docker exec -u www-data $PN php -r '$f="/var/jaas-data/transcripts.json"; $d=json_decode(file_get_contents($f),true); $d[$argv[1]]["gone_seen_at"]=time()-3600; file_put_contents($f,json_encode($d));' "$1"; }
+txdir() { docker exec $PN sh -c "test -d /var/jaas-data/transcripts/$1 && echo still || echo gone"; }
 enq rec-gone01 >/dev/null; until_done rec-gone01 success >/dev/null
-python3 - "$JDATA" <<'PY'
-import json,sys
-p=sys.argv[1]+"/recs.json"; d=json.load(open(p)); json.dump([r for r in d if r["id"]!="rec-gone01"],open(p,"w"))
-PY
+dropRec rec-gone01
+lmode fail;       worker >/dev/null; chk "T97 清單讀取失敗 → 不刪" "$(status rec-gone01 status)" done
+lmode old;        worker >/dev/null; chk "T97 舊版錄影服務（沒有 complete）→ 不刪" "$(status rec-gone01 status)" done
+lmode incomplete; worker >/dev/null; chk "T97 清單不完整 → 不刪" "$(status rec-gone01 status)" done
+lmode '';         worker >/dev/null; chk "T97 可信清單第一次沒看到 → 只記下時間、不刪" "$(status rec-gone01 status)" done
+chk "T97 記下第一次不見的時間" "$( [ -n "$(status rec-gone01 gone_seen_at)" ] && echo set || echo none)" set
+chk "T97 結果檔案還在" "$(txdir rec-gone01)" still
+ageGone rec-gone01; worker >/dev/null
+chk "T22 連續 30 分鐘都不見 → 刪除索引" "$(status rec-gone01 status)" none
+chk "T22 本地檔案已刪" "$(txdir rec-gone01)" gone
+lmode empty; worker >/dev/null
+chk "T97 清單突然是空的 → 視為異常、全部保留" "$(status rec-dup01 status)" done
+chk "T97 異常時不標記" "$(status rec-dup01 gone_seen_at)" ""
+chk "T97 異常記稽核「暫停清理逐字稿」" "$(docker exec $PN grep -c transcript_keep /var/jaas-data/audit-log.jsonl)" 1
+lmode ''
+dropRec rec-dup01; printf '[{"action":"delete","id":"rec-dup01","room":"room-man","reason":"retention_time","ts":1}]' > "$JDATA/cleanup-log.json"
 worker >/dev/null
-chk "T22 索引已移除" "$(status rec-gone01 status)" none
-chk "T22 本地檔案已刪" "$(docker exec $PN sh -c 'test -d /var/jaas-data/transcripts/rec-gone01 && echo still || echo gone')" gone
+chk "T97 清理記錄確認已刪 → 立即清掉" "$(status rec-dup01 status)" none
+rm -f "$JDATA/cleanup-log.json"
 
 echo "== 瀏覽器：權限、檢視頁、改名、引用跳播、下載"
 export PN

@@ -126,6 +126,26 @@ class Recordings {
             'basis' => $measured ? 'measured' : 'default', 'until' => $cap ? 'policy' : 'disk'];
   }
 
+  /**
+   * 錄影清單與可信度（v1.26.1）。ok＝請求成功且有清單；complete＝錄影服務明確回報清單完整
+   * （jibri-recordings-api v4 起；舊版沒有這個欄位 → false）。只有 ok 且 complete 時，
+   * 「清單裡沒有」才可能代表錄影已刪；其他情況一律當成「不知道」，不可據此刪任何東西。
+   */
+  public static function listState(): array {
+    $r = self::req('GET', '/api/recordings');
+    $list = $r['ok'] && is_array($r['data']['recordings'] ?? null) ? $r['data']['recordings'] : null;
+    return ['ok' => $list !== null, 'complete' => $list !== null && (($r['data']['complete'] ?? null) === true), 'recs' => $list ?? []];
+  }
+
+  /** 錄影服務清理記錄裡「確定已刪除」的錄影 id（最近 200 筆）；查不到回 []。 */
+  public static function deletedIds(): array {
+    $ids = [];
+    foreach (self::cleanupLog() as $e) {
+      if (is_array($e) && ($e['action'] ?? '') === 'delete' && !empty($e['id'])) $ids[(string)$e['id']] = true;
+    }
+    return $ids;
+  }
+
   public static function listRecordings(): array {
     $r = self::req('GET', '/api/recordings');
     return $r['ok'] ? (array)($r['data']['recordings'] ?? []) : [];
