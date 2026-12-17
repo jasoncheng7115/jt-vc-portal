@@ -2,6 +2,13 @@
 
 > 繁體中文: [CHANGELOG_zh-TW.md](CHANGELOG_zh-TW.md) · 日本語: [CHANGELOG_ja.md](CHANGELOG_ja.md)
 
+## v1.26.2 — PHP 8.4.29 and a static page for risky error pages (CVE-2026-151113)
+
+- PHP released security fixes on 2026-12-17 (8.4.29 / 8.3.38). One of them, CVE-2026-151113, affects PHP running as an Apache module (`mod_php`, which this project's image uses): when Apache sends a request to a PHP-backed error page while another PHP request is still running, it can lead to remote code execution without signing in. This release serves the error pages Apache can produce in that situation (400 / 500 / 502 / 503) as a static page (`assets/error.html`) that does not go through PHP; 401 / 403 / 404 keep the themed page. The static page stays even after PHP is updated.
+- The other PHP issues of 2026-12-17 were checked: the JIT is disabled, the project does not use `virtual()` or SSI, MySQL, Firebird or SOAP, and `mod_cache` is not loaded. The Docker image now uses **PHP 8.4.29**, which fixes CVE-2026-151113 itself.
+- Direct installs: use the new `.htaccess` (from `dot.htaccess`) and update PHP to 8.4.29 / 8.3.38 or later.
+- T86 now requires PHP 8.4.29 / 8.3.38. Test T98 (sends the malformed request from the advisory and checks the static page is returned and the site keeps working).
+
 ## v1.26.1 — Keep transcripts unless the recording is confirmed deleted
 
 - Fix (found in an external code review; no data loss has been observed): with a self-hosted Jibri, the background job could treat "the recording list could not be read" as "the recording was deleted" and remove that recording's transcript and summary. It now removes them only when the recording service reports a complete list: a failed, incomplete or old-style list never removes anything; a recording must be missing from complete lists for 30 minutes (or appear in the service's cleanup log as deleted); and if many recordings vanish at once (for example the recording storage is not mounted), cleanup pauses and an audit entry "Transcript cleanup paused" is written. A transcript waiting to be sent is no longer marked failed when the list is temporarily unavailable.

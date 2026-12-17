@@ -125,6 +125,7 @@ CodeQL scans the Python (`jibri-recordings-api/`), JavaScript (`tests/`, Pages) 
 - [ ] T95 Recording space estimate: the admin dashboard system status shows "About N more hours of recording", computed from the free space, the retention policy space limit and the measured MB per hour of finished recordings (160 MB per hour until there are 10 minutes of recordings); the tooltip explains the basis; it turns into a warning below 5 hours when no space policy is set (`tests/unit/test_rooms.php`, `tests/run-integration.sh`, `tests/run-transcribe.sh`).
 - [ ] T96 Source code scanning scope: `sonar-project.properties`, `.semgrepignore`, `.snyk`, `.gitattributes` and the "Source code scanning scope" section of SECURITY.md (English and Chinese) list the same exclusions (tests, third-party, website, tools); excluded paths exist; product source paths are never excluded; the setting files are kept out of the Docker image (`tests/test-scan-exclusions.sh`).
 - [ ] T97 Transcripts are removed only when the recording is confirmed deleted: a failed, old-style (no `complete`) or incomplete recording list removes nothing; a recording missing from a complete list is first only marked, and removed after 30 minutes or at once when the cleanup log confirms the deletion; an empty list or many recordings missing at once pauses cleanup and writes the audit entry "Transcript cleanup paused"; the recording service (version 4) reports `complete` and returns 503 instead of an empty list when the recording folder is missing (`tests/unit/test_transcripts.php`, `tests/run-transcribe.sh`, `tests/test-jibri-api.sh`).
+- [ ] T98 CVE-2026-151113 mitigation: `.htaccess` sends 400 / 500 / 502 / 503 to the static `assets/error.html` (no PHP) and 401 / 403 / 404 to the themed page; a malformed chunked multipart POST gets 400 with the static page and the site keeps working (`tests/run-integration.sh`).
 
 ### 3.4 Guests
 - [ ] Both the invite link `/room/<name>` and the legacy `/invite?room=` work.
@@ -151,7 +152,7 @@ CodeQL scans the Python (`jibri-recordings-api/`), JavaScript (`tests/`, Pages) 
 - [ ] T83 Recording-related audit messages show no UUID: new entries read "room "…", the MM/DD HH:MM recording (N min)" (three languages), recordings in progress read "the recording started …"; old entries ("recording {id}") are shown in the new form, deleted recordings as "recording (ID first 8 characters)", missing room as "—"; the full ID is still stored, searchable, and included in the SIEM text.
 - [ ] T84 Meeting room customization "Screen sharing": default "Sharp text" = `desktopSharingFrameRate: { min: 5, max: 5 }`; "Smooth motion" = `{ min: 15, max: 30 }`; same on the host and guest pages; unknown values fall back to sharp text.
 - [ ] T85 Production screen-share quality (maintainer): `tests/prod-screenshare.sh` limits upload to the Jitsi media port to 1 Mbps with tc; the host shares a 1920×1080 slide with small text and two guests watch; with sharp text Jitsi marks it detail and guests receive 1080p, with smooth motion it is marked motion and the resolution is clearly lower; with `RATE=none` both are full size. The throttle is always removed afterwards.
-- [ ] T86 PHP security settings: `session.upload_progress.enabled` is off in the container (`tests/run-integration.sh`); PHP is on the latest patch release (`php -v`; from 2026-11-19, 8.4.28 / 8.3.37 or later).
+- [ ] T86 PHP security settings: `session.upload_progress.enabled` is off in the container (`tests/run-integration.sh`); PHP is on the latest patch release (`php -v`; from 2026-12-17, 8.4.29 / 8.3.38 or later).
 
 ### 3.5 Meeting records and statistics
 - [ ] When the host leaves, `meetings.jsonl` is written (duration, peak concurrent participants, participant join / leave times).
@@ -482,6 +483,7 @@ Spot-check on every release; test everything for major changes:
 | Recording space estimate T95 | `tests/unit/test_rooms.php`, `tests/run-integration.sh`, `tests/run-transcribe.sh` (`tests/e2e/transcribe.cjs`) |
 | Source code scanning scope T96 | `tests/test-scan-exclusions.sh` |
 | Transcripts removed only when the recording is confirmed deleted T97 | `tests/unit/test_transcripts.php`, `tests/run-transcribe.sh`, `tests/test-jibri-api.sh` |
+| PHP Apache module error-page mitigation T98 | `tests/run-integration.sh` |
 | Invite people to an existing room T87 | `tests/run-integration.sh` (test SMTP receiver `tests/stub/smtp-sink.php`), `tests/unit/test_rooms.php`, `tests/e2e/meeting.cjs` |
 | PHP security settings T86 | `tests/run-integration.sh` |
 | Recording start / stop / two at once T70 | `tests/prod-entry-gates.sh`, `tests/prod-meeting-sim.sh` (maintainer, production) |

@@ -43,7 +43,31 @@ has "X-Frame-Options" "$H" "X-Frame-Options: SAMEORIGIN"
 has "nosniff" "$H" "X-Content-Type-Options: nosniff"
 # T86：PHP 安全公告（2026-10 / 2026-11）緩解——關閉 session.upload_progress（本系統用不到）
 chk "T86 session.upload_progress 已關閉" "$(docker exec $NAME php -r 'echo ini_get("session.upload_progress.enabled") ? "on" : "off";')" off
-chk "T86 PHP 為 2026-11-19 安全修補版以上（8.4.28 / 8.3.37）" "$(docker exec $NAME php -r 'echo (PHP_VERSION_ID >= 80428 || (PHP_VERSION_ID >= 80337 && PHP_VERSION_ID < 80400)) ? "ok" : PHP_VERSION;')" ok
+chk "T86 PHP 為 2026-12-17 安全修補版以上（8.4.29 / 8.3.38）" "$(docker exec $NAME php -r 'echo (PHP_VERSION_ID >= 80429 || (PHP_VERSION_ID >= 80338 && PHP_VERSION_ID < 80400)) ? "ok" : PHP_VERSION;')" ok
+# T98：CVE-2026-151113（mod_php 在內部轉址時重入）緩解——Apache 可能在 PHP 執行中產生的錯誤一律用靜態頁
+EDOC=$(docker exec $NAME grep -E '^ErrorDocument' /var/www/html/.htaccess | tr '\n' ' ')
+for c in 400 500 502 503; do has "T98 ErrorDocument $c 用靜態頁（不經過 PHP）" "$EDOC" "ErrorDocument $c /assets/error.html"; done
+has "T98 ErrorDocument 404 仍是套主題的錯誤頁" "$EDOC" 'ErrorDocument 404 /error'
+R98=$(python3 - "$PORT" <<'PYEOF'
+import socket, sys
+s = socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=10)
+body = b"--x\r\nContent-Disposition: form-data; name=\"f\"; filename=\"a.txt\"\r\n\r\nhello\r\n"
+s.sendall(b"POST /jt-login HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: multipart/form-data; boundary=x\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n"
+          + b"%x\r\n" % len(body) + body + b"\r\nZZZZ-not-a-chunk-size\r\n")
+out = b""
+try:
+    while True:
+        d = s.recv(65536)
+        if not d: break
+        out += d
+except Exception: pass
+print(out.split(b"\r\n", 1)[0].decode("latin-1"), "|", "static" if b"jtvc-static-error" in out else "other")
+PYEOF
+)
+has "T98 格式錯誤的 chunked 上傳 → 400" "$R98" ' 400 '
+has "T98 400 回的是靜態錯誤頁" "$R98" '| static'
+chk "T98 之後網站仍正常" "$(curl -s -o /dev/null -w '%{http_code}' $B/)" 200
+has "T98 404 仍是套主題頁面（PHP 產生）" "$(curl -s $B/no-such-page-98/x)" 'class="container narrow"'
 has "CSP" "$H" "Content-Security-Policy"
 CSP=$(printf '%s' "$H" | grep -i '^Content-Security-Policy' )
 has "CSP script-src 用 nonce" "$CSP" "script-src 'self' 'nonce-"

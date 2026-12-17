@@ -26,14 +26,17 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^[A-Za-z0-9._-]+$ jt-login.php [L]
 
-# 套主題的錯誤頁（Apache 層級 403/404/500…）；error.php 會讀 REDIRECT_STATUS
-ErrorDocument 400 /error
+# 套主題的錯誤頁（Apache 層級 401/403/404）；error.php 會讀 REDIRECT_STATUS
 ErrorDocument 401 /error
 ErrorDocument 403 /error
 ErrorDocument 404 /error
-ErrorDocument 500 /error
-ErrorDocument 502 /error
-ErrorDocument 503 /error
+# 400 / 500 / 502 / 503 可能在 PHP 還在處理請求時由 Apache 產生（例如讀取請求內容失敗、回應標頭不合法）；
+# 這時若再轉進 PHP 頁面，mod_php 會在同一個請求裡重入（CVE-2026-151113，可導致遠端執行程式碼）。
+# 一律用不經過 PHP 的靜態頁（v1.26.2 起，PHP 已修正後也保留）。
+ErrorDocument 400 /assets/error.html
+ErrorDocument 500 /assets/error.html
+ErrorDocument 502 /assets/error.html
+ErrorDocument 503 /assets/error.html
 
 # 安全 headers
 <IfModule mod_headers.c>

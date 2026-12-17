@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/icon.svg" alt="jt-vc-portal" width="96" height="96"></p>
 
-# jt-vc-portal v1.26.1 — 會議管理系統
+# jt-vc-portal v1.26.2 — 會議管理系統
 
 > English: [README.md](README.md) · 日本語: [README_ja.md](README_ja.md)
 
@@ -11,7 +11,7 @@
 [^8x8]: **8x8** 自 2018 年起為 Jitsi / Jitsi Meet 的開發與維護公司；**8x8 JaaS（Jitsi as a Service）** 即其官方雲端託管的 Jitsi 服務。
 
 > [!IMPORTANT]
-> **安全更新（2026-11-19）：請儘快升級到 v1.25.4 以上。** PHP 官方發布安全修補（8.4.28 / 8.3.37），修正多個嚴重問題，其中包含可能導致遠端執行程式碼的漏洞，也一併修正 CVE-2026-115560。Docker 安裝：改用 v1.25.4 以上的映像或 `docker build --pull` 重建；直接安裝：把 PHP 更新到 8.4.28 / 8.3.37 以上，並維持 `php.ini` 的 `session.upload_progress.enabled=Off`。詳見 [CHANGELOG_zh-TW.md](CHANGELOG_zh-TW.md)。
+> **安全更新（2026-12-17）：請立即升級到 v1.26.2 以上。** PHP 官方發布安全修補（8.4.29 / 8.3.38），其中包含 Apache 模組（`mod_php`）的嚴重問題：某些錯誤頁由 PHP 處理時，可能導致遠端執行程式碼。v1.26.2 把這幾種錯誤頁（400 / 500 / 502 / 503）改成靜態頁面，避開這個問題。Docker 安裝：改用 v1.26.2 以上的映像（PHP 8.4.29），或用 `docker build --pull` 重建。直接安裝：換上新的 `.htaccess`（來自 `dot.htaccess`），並把 PHP 更新到 8.4.29 / 8.3.38 以上。詳見 [CHANGELOG_zh-TW.md](CHANGELOG_zh-TW.md)。
 
 **介紹頁 / Demo：** <https://jasoncheng7115.github.io/jt-vc-portal/>
 
@@ -213,16 +213,16 @@ server {
 
 ```bash
 # 1) 從 Release 頁下載映像與校驗檔（請改用最新版本號）
-curl -LO https://github.com/jasoncheng7115/jt-vc-portal/releases/download/v1.26.1/jt-vc-portal-1.26.1-docker-amd64.tar.gz
-curl -LO https://github.com/jasoncheng7115/jt-vc-portal/releases/download/v1.26.1/jt-vc-portal-1.26.1-docker-amd64.tar.gz.sha256
+curl -LO https://github.com/jasoncheng7115/jt-vc-portal/releases/download/v1.26.2/jt-vc-portal-1.26.2-docker-amd64.tar.gz
+curl -LO https://github.com/jasoncheng7115/jt-vc-portal/releases/download/v1.26.2/jt-vc-portal-1.26.2-docker-amd64.tar.gz.sha256
 
-#    選用：SBOM 檔 jt-vc-portal-1.26.1-sbom.cdx.json / -image-sbom.cdx.json（給弱點掃描工具用的元件清單）
+#    選用：SBOM 檔 jt-vc-portal-1.26.2-sbom.cdx.json / -image-sbom.cdx.json（給弱點掃描工具用的元件清單）
 
 # 2) 驗證完整性（應顯示 OK）
-sha256sum -c jt-vc-portal-1.26.1-docker-amd64.tar.gz.sha256
+sha256sum -c jt-vc-portal-1.26.2-docker-amd64.tar.gz.sha256
 
-# 3) 載入映像（會建立 jt-vc-portal:1.26.1 與 :latest 標籤）
-docker load < jt-vc-portal-1.26.1-docker-amd64.tar.gz
+# 3) 載入映像（會建立 jt-vc-portal:1.26.2 與 :latest 標籤）
+docker load < jt-vc-portal-1.26.2-docker-amd64.tar.gz
 
 # 4) 主機端準備持久化目錄（www-data UID 預設 33）
 mkdir -p /opt/jt-vc-portal/keys /opt/jt-vc-portal/data
@@ -271,6 +271,7 @@ Docker 映像與 Release 映像已經內含所有元件，不必另外安裝。*
 | v1.14.0 以前 | 會議記錄匯出 PDF / DOCX / ODT 需要 PHP `zlib` 擴充（Debian / Ubuntu 的 PHP 套件已內建），以及隨附字型 `lib/fonts/NotoSansTC-Regular.ttf`（`git pull` 會一起取得）。 |
 | v1.19.0 以前 | 直接安裝的站台：PHP 最低版本改為 **8.3**（PHP 8.2 只剩安全修補，2026-12-31 結束）。Docker 與 Release 映像已是 8.4，不用處理。 |
 | v1.24.0 以前 | 邀請信範本新增 `{title}`（會議主題，沒填則為會議室名稱）。沒自訂過範本的站台自動套用；**自訂過的請把範本裡的 `{room}` 改成 `{title}`**，邀請信才會顯示中文主題。 |
+| v1.26.2 以前 | 直接安裝的站台：換上新的 `dot.htaccess`（400 / 500 / 502 / 503 錯誤頁改成靜態的 `assets/error.html`），並把 PHP 更新到 8.4.29 / 8.3.38 以上（2026-12-17 安全更新）。Docker 安裝：改用 v1.26.2 映像或重建即可。 |
 | v1.26.1 以前 | 有自建 Jibri 的站台：更新 Jibri 主機上的 `jibri-recordings-api/server.py` 並 `systemctl restart jibri-recordings-api`。portal 現在只在錄影服務確認清單完整時，才會清掉已刪錄影的逐字稿；還沒更新的話，已刪錄影的逐字稿只是會留著，不會遺失資料。 |
 | v1.26.0 以前 | 有自建 Jibri 的站台：新建會議室時「兩人以上自動開始錄影」改為預設勾選。不想要的話，到系統設定 → 錄製設定取消預設勾選（已建立的會議室不變）。 |
 | v1.25.4 以前 | 直接安裝的站台：PHP 更新到 8.4.28 / 8.3.37 以上（2026-11-19 安全更新）。Docker 安裝：重建映像（`docker build --pull`）或改用 v1.25.4 映像即可。 |

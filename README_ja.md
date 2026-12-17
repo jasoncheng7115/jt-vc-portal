@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/icon.svg" alt="jt-vc-portal" width="96" height="96"></p>
 
-# jt-vc-portal v1.26.1 — 会議管理システム
+# jt-vc-portal v1.26.2 — 会議管理システム
 
 > English: [README.md](README.md) · 繁體中文: [README_zh-TW.md](README_zh-TW.md)
 
@@ -11,7 +11,7 @@
 [^8x8]: **8x8** は 2018 年以降 Jitsi / Jitsi Meet の開発と保守を担っている企業で、**8x8 JaaS（Jitsi as a Service）**はその公式クラウドホスト型 Jitsi サービスです。
 
 > [!IMPORTANT]
-> **セキュリティ更新（2026-11-19）：できるだけ早く v1.25.4 以降に更新してください。** PHP がセキュリティ修正（8.4.28 / 8.3.37）を公開しました。リモートでのコード実行につながるものを含む複数の深刻な問題が修正され、CVE-2026-115560 も修正されています。Docker の場合は v1.25.4 以降のイメージを使うか `docker build --pull` で再ビルド、直接インストールの場合は PHP を 8.4.28 / 8.3.37 以降に更新し、`php.ini` の `session.upload_progress.enabled=Off` はそのまま維持してください。詳細は [CHANGELOG_ja.md](CHANGELOG_ja.md)。
+> **セキュリティ更新（2026-12-17）：今すぐ v1.26.2 以降に更新してください。** PHP がセキュリティ修正（8.4.29 / 8.3.38）を公開しました。Apache モジュール（`mod_php`）の深刻な問題を含み、特定のエラーページを PHP で処理しているとリモートでのコード実行につながるおそれがあります。v1.26.2 はこれらのエラーページ（400 / 500 / 502 / 503）を静的ページに変更し、この問題を回避します。Docker の場合は v1.26.2 以降のイメージ（PHP 8.4.29）を使うか、`docker build --pull` で再ビルドしてください。直接インストールの場合は、新しい `.htaccess`（`dot.htaccess`）に置き換え、PHP を 8.4.29 / 8.3.38 以降に更新してください。詳細は [CHANGELOG_ja.md](CHANGELOG_ja.md)。
 
 **プロジェクトページ / デモ：** <https://jasoncheng7115.github.io/jt-vc-portal/>
 
@@ -213,16 +213,16 @@ server {
 
 ```bash
 # 1) Release ページからイメージとチェックサムファイルをダウンロード（最新のバージョン番号を使用）
-curl -LO https://github.com/jasoncheng7115/jt-vc-portal/releases/download/v1.26.1/jt-vc-portal-1.26.1-docker-amd64.tar.gz
-curl -LO https://github.com/jasoncheng7115/jt-vc-portal/releases/download/v1.26.1/jt-vc-portal-1.26.1-docker-amd64.tar.gz.sha256
+curl -LO https://github.com/jasoncheng7115/jt-vc-portal/releases/download/v1.26.2/jt-vc-portal-1.26.2-docker-amd64.tar.gz
+curl -LO https://github.com/jasoncheng7115/jt-vc-portal/releases/download/v1.26.2/jt-vc-portal-1.26.2-docker-amd64.tar.gz.sha256
 
-#    任意：SBOM ファイル jt-vc-portal-1.26.1-sbom.cdx.json / -image-sbom.cdx.json（脆弱性スキャナー向けの部品一覧）
+#    任意：SBOM ファイル jt-vc-portal-1.26.2-sbom.cdx.json / -image-sbom.cdx.json（脆弱性スキャナー向けの部品一覧）
 
 # 2) 完全性を検証（OK と表示されるはず）
-sha256sum -c jt-vc-portal-1.26.1-docker-amd64.tar.gz.sha256
+sha256sum -c jt-vc-portal-1.26.2-docker-amd64.tar.gz.sha256
 
-# 3) イメージを読み込む（jt-vc-portal:1.26.1 と :latest のタグが作成される）
-docker load < jt-vc-portal-1.26.1-docker-amd64.tar.gz
+# 3) イメージを読み込む（jt-vc-portal:1.26.2 と :latest のタグが作成される）
+docker load < jt-vc-portal-1.26.2-docker-amd64.tar.gz
 
 # 4) ホスト側で永続ディレクトリを準備（www-data の UID は既定で 33）
 mkdir -p /opt/jt-vc-portal/keys /opt/jt-vc-portal/data
@@ -271,6 +271,7 @@ Docker イメージと Release イメージにはすべて含まれているた�
 | v1.14.0 より前 | 議事録の PDF / DOCX / ODT エクスポートには PHP の `zlib` 拡張（Debian / Ubuntu の PHP パッケージには組み込み済み）と、同梱フォント `lib/fonts/NotoSansTC-Regular.ttf`（`git pull` で取得されます）が必要です。 |
 | v1.19.0 より前 | 直接インストールしたサイト：PHP の最低バージョンは **8.3** になりました（PHP 8.2 のセキュリティ修正は 2026-12-31 で終了）。Docker イメージと Release イメージはすでに 8.4 のため対応不要です。 |
 | v1.24.0 より前 | 招待メールのテンプレートに `{title}`（会議のテーマ。未入力なら会議室名）を追加。既定テンプレートのサイトは自動で適用されます。**カスタマイズ済みの場合はテンプレートの `{room}` を `{title}` に変更**すると、招待メールにテーマが表示されます。 |
+| v1.26.2 より前 | 直接インストールしたサイト：新しい `dot.htaccess` に置き換え（エラーページ 400 / 500 / 502 / 503 は静的な `assets/error.html` になります）、PHP を 8.4.29 / 8.3.38 以降に更新してください（2026-12-17 のセキュリティ更新）。Docker の場合は v1.26.2 のイメージを使うか再ビルドしてください。 |
 | v1.26.1 より前 | セルフホストの Jibri があるサイト：Jibri ホストの `jibri-recordings-api/server.py` を更新し、`systemctl restart jibri-recordings-api` を実行してください。portal は録画サービスが一覧の完全性を確認した場合にのみ、削除された録画の文字起こしを削除するようになりました。更新前のサービスでは、削除された録画の文字起こしが残るだけで、データは失われません。 |
 | v1.26.0 より前 | セルフホストの Jibri があるサイト：新しい会議室では「2 人以上になったら自動で録画を開始」が既定でオンになりました。不要な場合は、システム設定 → 録画設定で既定のオンを外してください（作成済みの会議室は変わりません）。 |
 | v1.25.4 より前 | 直接インストールしたサイト：PHP を 8.4.28 / 8.3.37 以降に更新（2026-11-19 のセキュリティ更新）。Docker の場合はイメージを再ビルド（`docker build --pull`）するか v1.25.4 のイメージを使うだけです。 |

@@ -125,6 +125,7 @@ CodeQL は本リポジトリの Python（`jibri-recordings-api/`）、JavaScript
 - [ ] T95 録画容量の見積もり：管理者ダッシュボードのシステム状態に「あと約 N 時間録画できます」を表示。空き容量、保持ポリシーの容量上限、完了した録画で実測した 1 時間あたりの MB から計算（録画が 10 分未満の間は 1 時間 160 MB）。ツールチップで見積もりの根拠を説明し、容量ポリシーがなく 5 時間未満のときは警告になる（`tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`）。
 - [ ] T96 ソースコードスキャンの範囲：`sonar-project.properties`、`.semgrepignore`、`.snyk`、`.gitattributes` と SECURITY.md の「Source code scanning scope」節（英語と中国語）の除外リストが一致する（テスト、サードパーティ、紹介サイト、ツール）。除外パスが存在し、製品のソースコードは決して除外されず、これらの設定ファイルは Docker イメージに含まれない（`tests/test-scan-exclusions.sh`）。
 - [ ] T97 録画の削除が確認できたときだけ文字起こしを削除：一覧の取得失敗、旧版（`complete` なし）、不完全な一覧では何も削除しない。完全な一覧で初めて見当たらないときは印を付けるだけで、30 分後に削除、整理ログで削除が確認された場合は即削除。一覧が空、または一度に多数が消えた場合は整理を一時停止し監査ログ「文字起こしの整理を一時停止」を記録。録画サービス（第 4 版）は `complete` を返し、録画フォルダーがない場合は空の一覧ではなく 503 を返す（`tests/unit/test_transcripts.php`、`tests/run-transcribe.sh`、`tests/test-jibri-api.sh`）。
+- [ ] T98 CVE-2026-151113 の緩和：`.htaccess` は 400 / 500 / 502 / 503 を静的な `assets/error.html`（PHP を通らない）に、401 / 403 / 404 をテーマ付きのページに送る。不正な形式の chunked マルチパート POST には静的ページ付きの 400 が返り、サイトは動き続ける（`tests/run-integration.sh`）。
 
 ### 3.4 ゲスト
 - [ ] 招待リンク `/room/<name>` と旧形式の `/invite?room=` のどちらも機能する。
@@ -151,7 +152,7 @@ CodeQL は本リポジトリの Python（`jibri-recordings-api/`）、JavaScript
 - [ ] T83 監査ログの録画関連メッセージに UUID を表示しない：新しい記録は「会議室「…」MM/DD HH:MM の録画（N 分）」（3 言語）、録画中は「… 開始の録画」。古い記録（「録画 {id}」）は新しい表記で表示し、削除済みの録画は「録画（ID 先頭 8 文字）」、会議室がない場合は「—」。完全な ID は記録に残り、検索でき、SIEM の文字列にも含まれる。
 - [ ] T84 会議室のカスタマイズ「画面共有」：既定の「文字を鮮明に」＝ `desktopSharingFrameRate: { min: 5, max: 5 }`、「動きを滑らかに」＝ `{ min: 15, max: 30 }`。ホストとゲストのページで同じ。不明な値は文字を鮮明にに戻る。
 - [ ] T85 本番環境の画面共有の画質（メンテナー）：`tests/prod-screenshare.sh` が tc で Jitsi のメディアポートへのアップロードを 1 Mbps に制限し、ホストが小さい文字の 1920×1080 のスライドを共有、ゲスト 2 人が視聴。文字を鮮明にでは Jitsi が detail と標記しゲストは 1080p を受信、動きを滑らかにでは motion と標記し解像度が明らかに低い。`RATE=none` ではどちらも元の解像度。制限は終了後に必ず解除。
-- [ ] T86 PHP のセキュリティ設定：コンテナ内で `session.upload_progress.enabled` が無効（`tests/run-integration.sh`）。PHP が最新のパッチ版（`php -v`、2026-11-19 以降は 8.4.28 / 8.3.37 以上）。
+- [ ] T86 PHP のセキュリティ設定：コンテナ内で `session.upload_progress.enabled` が無効（`tests/run-integration.sh`）。PHP が最新のパッチ版（`php -v`、2026-12-17 以降は 8.4.29 / 8.3.38 以上）。
 
 ### 3.5 会議記録と統計
 - [ ] 主催者が退出すると `meetings.jsonl` に書き込まれる（時間、最大同時参加者数、参加者の入退室時刻）。
@@ -482,6 +483,7 @@ CodeQL は本リポジトリの Python（`jibri-recordings-api/`）、JavaScript
 | 録画容量の見積もり T95 | `tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`（`tests/e2e/transcribe.cjs`） |
 | ソースコードスキャンの範囲 T96 | `tests/test-scan-exclusions.sh` |
 | 録画の削除が確認できたときだけ文字起こしを削除 T97 | `tests/unit/test_transcripts.php`、`tests/run-transcribe.sh`、`tests/test-jibri-api.sh` |
+| PHP Apache モジュールのエラーページ緩和 T98 | `tests/run-integration.sh` |
 | 作成済みの会議室への追加招待 T87 | `tests/run-integration.sh`（テスト用 SMTP 受信 `tests/stub/smtp-sink.php`）、`tests/unit/test_rooms.php`、`tests/e2e/meeting.cjs` |
 | PHP のセキュリティ設定 T86 | `tests/run-integration.sh` |
 | 録画の開始 / 停止 / 2 部屋同時 T70 | `tests/prod-entry-gates.sh`、`tests/prod-meeting-sim.sh`（メンテナー、本番環境） |

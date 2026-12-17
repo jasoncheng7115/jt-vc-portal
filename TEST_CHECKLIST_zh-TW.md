@@ -125,6 +125,7 @@ CodeQL 掃描本 repo 的 Python（`jibri-recordings-api/`）、JavaScript（`te
 - [ ] T95 錄影空間預估：管理員儀表板系統狀態顯示「約可再錄 N 小時」，依剩餘空間、保留政策的容量上限，與已完成錄影實測的每小時 MB 計算（錄影不足 10 分鐘時用每小時 160 MB）；滑鼠提示說明估算依據；沒有容量政策且少於 5 小時時變成警告（`tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`）。
 - [ ] T96 原碼掃描範圍：`sonar-project.properties`、`.semgrepignore`、`.snyk`、`.gitattributes` 與 SECURITY.md「Source code scanning scope」一節（英文與中文）列的排除清單一致（測試、第三方、介紹網站、工具）；排除的路徑存在；產品原碼路徑絕不被排除；這些設定檔不進 Docker 映像（`tests/test-scan-exclusions.sh`）。
 - [ ] T97 確定錄影已刪才清逐字稿：清單讀取失敗、舊版（沒有 `complete`）、不完整都不刪；完整清單裡第一次不見只標記，30 分鐘後才刪，清理記錄確認已刪則立即刪；清單是空的或一次不見太多會暫停清理並記稽核「暫停清理逐字稿」；錄影服務（第 4 版）回報 `complete`，錄影目錄不存在時回 503 而不是空清單（`tests/unit/test_transcripts.php`、`tests/run-transcribe.sh`、`tests/test-jibri-api.sh`）。
+- [ ] T98 CVE-2026-151113 緩解：`.htaccess` 的 400 / 500 / 502 / 503 指到靜態的 `assets/error.html`（不經過 PHP），401 / 403 / 404 仍是套主題的頁面；送出格式錯誤的 chunked 多部分上傳得到 400 與靜態頁，網站仍正常（`tests/run-integration.sh`）。
 
 ### 3.4 來賓
 - [ ] 邀請連結 `/room/<名稱>` 與舊式 `/invite?room=` 皆可用。
@@ -151,7 +152,7 @@ CodeQL 掃描本 repo 的 Python（`jibri-recordings-api/`）、JavaScript（`te
 - [ ] T83 稽核記錄的錄影類訊息不顯示 UUID：新記錄寫「會議室「…」MM/DD HH:MM 的錄影（N 分）」（三語），錄製中的寫「… 開始的錄影」；舊記錄（「錄影 {id}」）顯示時換成新說法，錄影已刪的寫「錄影（代號 前 8 碼）」、沒有會議室寫「—」；完整 id 仍存在記錄裡、可搜尋，SIEM 文字也附上。
 - [ ] T84 會議室自訂「共用畫面」：預設「文字清晰」＝ `desktopSharingFrameRate: { min: 5, max: 5 }`；「動態流暢」＝ `{ min: 15, max: 30 }`；主持人與來賓頁相同；不認得的值回到文字清晰。
 - [ ] T85 正式環境共用畫面畫質（維護者）：`tests/prod-screenshare.sh` 用 tc 把送往 Jitsi 媒體埠的上傳限在 1 Mbps，主持人分享 1920×1080 小字簡報、兩位來賓觀看；文字清晰時 Jitsi 標記 detail、來賓收到 1080p，動態流暢標記 motion、解析度明顯較低；`RATE=none` 時兩者都是原尺寸。測完限速一定移除。
-- [ ] T86 PHP 安全設定：容器內 `session.upload_progress.enabled` 為關閉（`tests/run-integration.sh`）；PHP 為最新修補版（`php -v`，2026-11-19 起 8.4.28 / 8.3.37 以上）。
+- [ ] T86 PHP 安全設定：容器內 `session.upload_progress.enabled` 為關閉（`tests/run-integration.sh`）；PHP 為最新修補版（`php -v`，2026-12-17 起 8.4.29 / 8.3.38 以上）。
 
 ### 3.5 會議記錄與統計
 - [ ] 主持人離開時寫入 `meetings.jsonl`（時長、尖峰同時人數、參與者進出時間）。
@@ -482,6 +483,7 @@ CodeQL 掃描本 repo 的 Python（`jibri-recordings-api/`）、JavaScript（`te
 | 錄影空間預估 T95 | `tests/unit/test_rooms.php`、`tests/run-integration.sh`、`tests/run-transcribe.sh`（`tests/e2e/transcribe.cjs`） |
 | 原碼掃描範圍 T96 | `tests/test-scan-exclusions.sh` |
 | 確定錄影已刪才清逐字稿 T97 | `tests/unit/test_transcripts.php`、`tests/run-transcribe.sh`、`tests/test-jibri-api.sh` |
+| PHP Apache 模組錯誤頁緩解 T98 | `tests/run-integration.sh` |
 | 已建立的會議室補寄邀請 T87 | `tests/run-integration.sh`（測試用 SMTP 收信器 `tests/stub/smtp-sink.php`）、`tests/unit/test_rooms.php`、`tests/e2e/meeting.cjs` |
 | PHP 安全設定 T86 | `tests/run-integration.sh` |
 | 錄影開始 / 停止 / 兩間同時 T70 | `tests/prod-entry-gates.sh`、`tests/prod-meeting-sim.sh`（維護者，正式環境） |
